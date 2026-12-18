@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MY BANK — Bank Transaction Management System</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1f2937;
+      --border: #374151;
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 20px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 16px 20px; background: var(--surface);
+      border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.15rem; }
+    .brand-badge {
+      background: linear-gradient(135deg, #3b82f6, #06b6d4);
+      color: #fff; padding: 6px 10px; border-radius: 8px; font-size: 0.85rem;
+    }
+    .mode-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
+      cursor: pointer; transition: 0.15s;
+    }
+    .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px; margin-bottom: 16px;
+    }
+    .grid { display: grid; gap: 16px; }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    h1, h2, h3 { font-weight: 600; margin-bottom: 12px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+    input, select {
+      width: 100%; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      font-size: 0.95rem; margin-bottom: 12px;
+    }
+    input:focus, select:focus { outline: 2px solid var(--primary); border-color: transparent; }
+    button {
+      padding: 10px 16px; border-radius: 8px; border: none; font-weight: 600;
+      cursor: pointer; font-size: 0.9rem; transition: 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #052e16; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tab {
+      padding: 8px 14px; border-radius: 8px; background: var(--surface);
+      border: 1px solid var(--border); color: var(--muted); cursor: pointer; font-weight: 500;
+    }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .stat-value { font-size: 1.8rem; font-weight: 700; margin: 6px 0; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 0.75rem; font-weight: 600;
+    }
+    .badge-ok { background: rgba(16,185,129,0.15); color: var(--success); }
+    .badge-warn { background: rgba(245,158,11,0.15); color: var(--warning); }
+    .badge-err { background: rgba(239,68,68,0.15); color: var(--danger); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+    .slip {
+      background: #f8fafc; color: #0f172a; font-family: "Courier New", monospace;
+      padding: 20px; border-radius: 8px; max-width: 380px; margin: 12px auto;
+      border: 2px dashed #94a3b8;
+    }
+    .slip h3 { text-align: center; border-bottom: 1px dashed #94a3b8; padding-bottom: 8px; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; padding: 12px 18px;
+      border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text); box-shadow: 0 10px 25px rgba(0,0,0,0.4); z-index: 50;
+      display: none; max-width: 360px;
+    }
+    .hidden { display: none !important; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-badge">MY BANK</span>
+      <span>Bank Transaction Management System</span>
+    </div>
+    <div class="mode-bar">
+      <span class="muted">Backend:</span>
+      <button id="modeC" class="pill active" onclick="setMode('c')">C Server (localhost:8080)</button>
+      <button id="modeSupa" class="pill" onclick="setMode('supabase')">Supabase Cloud</button>
+      <button id="logoutBtn" class="btn-outline btn-sm hidden" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- AUTH SECTION -->
+    <div id="authSection" class="grid grid-2" style="margin-top: 24px;">
+      <div class="card">
+        <h2>Sign In</h2>
+        <p class="muted" style="margin-bottom: 12px;">
+          Demo C-server accounts: <code>demo@bank.com / demo123</code>, <code>admin@bank.com / admin123</code> (PIN: <code>1234</code>)
+        </p>
+        <label>Email</label>
+        <input id="loginEmail" type="email" value="demo@bank.com" placeholder="you@bank.com" />
+        <label>Password</label>
+        <input id="loginPass" type="password" value="demo123" placeholder="Password" />
+        <div id="otpBox" class="hidden">
+          <label>One-Time Password (OTP)</label>
+          <input id="loginOtp" type="text" placeholder="Enter 6-digit OTP" />
+        </div>
+        <button class="btn-primary" style="width:100%" onclick="handleLogin()">Sign In</button>
+      </div>
+
+      <div class="card">
+        <h2>Create Account</h2>
+        <label>Full Name</label>
+        <input id="regName" type="text" placeholder="Pareekshith Raj" />
+        <label>Email</label>
+        <input id="regEmail" type="email" placeholder="name@example.com" />
+        <label>Password</label>
+        <input id="regPass" type="password" placeholder="Min 6 characters" />
+        <label>4-Digit Transaction PIN</label>
+        <input id="regPin" type="password" maxlength="4" value="1234" />
+        <button class="btn-success" style="width:100%" onclick="handleRegister()">Register</button>
+      </div>
+    </div>
+
+    <!-- APP SECTION -->
+    <div id="appSection" class="hidden">
+      <div class="tabs">
+        <button class="tab active" onclick="showTab('dashboard', this)">Dashboard</button>
+        <button class="tab" onclick="showTab('transact', this)">Deposit / Withdraw / Transfer</button>
+        <button class="tab" onclick="showTab('history', this)">Transactions</button>
+        <button class="tab" onclick="showTab('slip', this)">Balance Slip</button>
+        <button class="tab" onclick="showTab('security', this)">Security</button>
+        <button id="adminTabBtn" class="tab hidden" onclick="showTab('admin', this)">Admin Panel</button>
+      </div>
+
+      <!-- DASHBOARD -->
+      <div id="tab-dashboard" class="tab-panel">
+        <div class="grid grid-3">
+          <div class="card">
+            <div class="muted">Account Holder</div>
+            <div id="dashName" class="stat-value" style="font-size:1.3rem;">—</div>
+            <div id="dashAc" class="muted">A/C: —</div>
+          </div>
+          <div class="card">
+            <div class="row-between">
+              <span class="muted">Available Balance</span>
+              <button class="btn-outline btn-sm" onclick="toggleBalance()">Show / Hide</button>
+            </div>
+            <div id="dashBalance" class="stat-value">₹ ••••••</div>
+            <span id="dashStatus" class="badge badge-ok">ACTIVE</span>
+          </div>
+          <div class="card">
+            <div class="muted">Daily Transfer Limit</div>
+            <div id="dashLimit" class="stat-value" style="font-size:1.3rem;">₹ 50,000</div>
+            <div class="muted">Mode: <span id="dashModeLabel">C Server</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Recent Transactions</h3>
+          <table>
+            <thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Amount</th></tr></thead>
+            <tbody id="recentTxBody"><tr><td colspan="4" class="muted">No transactions yet.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TRANSACT -->
+      <div id="tab-transact" class="tab-panel hidden">
+        <div class="grid grid-3">
+          <div class="card">
+            <h3>Deposit</h3>
+            <label>Amount (₹)</label>
+            <input id="depAmt" type="number" min="1" placeholder="1000" />
+            <label>Note</label>
+            <input id="depNote" type="text" placeholder="Salary / Cash deposit" />
+            <button class="btn-success" style="width:100%" onclick="doDeposit()">Deposit</button>
+          </div>
+          <div class="card">
+            <h3>Withdraw</h3>
+            <label>Amount (₹)</label>
+            <input id="witAmt" type="number" min="1" placeholder="500" />
+            <label>Transaction PIN</label>
+            <input id="witPin" type="password" maxlength="4" placeholder="1234" />
+            <label>Note</label>
+            <input id="witNote" type="text" placeholder="ATM / Swiggy" />
+            <button class="btn-primary" style="width:100%" onclick="doWithdraw()">Withdraw</button>
+          </div>
+          <div class="card">
+            <h3>Transfer</h3>
+            <label>Recipient Account / Email</label>
+            <input id="trTo" type="text" placeholder="501000000003 or friend@bank.com" />
+            <label>Amount (₹)</label>
+            <input id="trAmt" type="number" min="1" placeholder="500" />
+            <label>Transaction PIN</label>
+            <input id="trPin" type="password" maxlength="4" placeholder="1234" />
+            <button class="btn-primary" style="width:100%" onclick="doTransfer()">Send Money</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- HISTORY -->
+      <div id="tab-history" class="tab-panel hidden">
+        <div class="card">
+          <div class="row-between" style="margin-bottom:12px;">
+            <h3>Transaction History</h3>
+            <div style="display:flex; gap:8px;">
+              <input id="histSearch" type="text" placeholder="Search..." style="width:200px; margin:0;" oninput="renderHistory()" />
+              <button class="btn-outline btn-sm" onclick="exportCSV()">Export CSV</button>
+            </div>
+          </div>
+          <table>
+            <thead><tr><th>ID</th><th>Date</th><th>Type</th><th>Description</th><th>Amount</th></tr></thead>
+            <tbody id="histBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- BALANCE SLIP -->
+      <div id="tab-slip" class="tab-panel hidden">
+        <div class="card" style="max-width:460px; margin:0 auto;">
+          <h3>Generate ATM Balance Slip</h3>
+          <label>Enter Transaction PIN</label>
+          <input id="slipPin" type="password" maxlength="4" value="1234" />
+          <button class="btn-primary" style="width:100%" onclick="generateSlip()">Generate Slip</button>
+          <div id="slipOutput" class="slip hidden"></div>
+        </div>
+      </div>
+
+      <!-- SECURITY -->
+      <div id="tab-security" class="tab-panel hidden">
+        <div class="grid grid-2">
+          <div class="card">
+            <h3>Change Transaction PIN</h3>
+            <label>Current PIN</label>
+            <input id="oldPin" type="password" maxlength="4" />
+            <label>New PIN</label>
+            <input id="newPin" type="password" maxlength="4" />
+            <button class="btn-primary" onclick="changePin()">Update PIN</button>
+          </div>
+          <div class="card">
+            <h3>Account Freeze</h3>
+            <p class="muted" style="margin-bottom:12px;">Temporarily freeze or unfreeze your account.</p>
+            <label>PIN</label>
+            <input id="freezePin" type="password" maxlength="4" placeholder="1234" />
+            <button class="btn-danger" onclick="toggleFreeze()">Toggle Freeze</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ADMIN -->
+      <div id="tab-admin" class="tab-panel hidden">
+        <div class="card">
+          <h3>Admin — All Users</h3>
+          <table>
+            <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>A/C</th><th>Balance</th><th>Status</th></tr></thead>
+            <tbody id="adminUsersBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const SUPABASE_URL = "https://qsnpwvnztfyfmosssked.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_1BQ_wOaZufFWXWwmSzoe3Q_FNeo6Fx9";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let mode = "c"; // "c" or "supabase"
+    let cApiBase = window.location.protocol.startsWith("http") && window.location.port === "8080"
+      ? "" : "http://localhost:8080";
+    let token = localStorage.getItem("bank_token") || "";
+    let currentUser = null;
+    let transactions = [];
+    let balanceVisible = false;
+    let pendingOtpEmail = "";
+
+    function toast(msg, isErr = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.borderColor = isErr ? "var(--danger)" : "var(--success)";
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 3500);
+    }
+
+    function setMode(m) {
+      mode = m;
+      document.getElementById("modeC").classList.toggle("active", m === "c");
+      document.getElementById("modeSupa").classList.toggle("active", m === "supabase");
+      document.getElementById("dashModeLabel").textContent = m === "c" ? "C Server" : "Supabase Cloud";
+      toast(`Switched to ${m === "c" ? "C Server (localhost:8080)" : "Supabase Cloud"}`);
+    }
+
+    async function cPost(path, params = {}) {
+      const body = new URLSearchParams({ ...params, token });
+      const res = await fetch(`${cApiBase}${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || "Request failed");
+      return data;
+    }
+
+    async function handleLogin() {
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPass").value;
+      const otp = document.getElementById("loginOtp").value.trim();
+
+      try {
+        if (mode === "c") {
+          if (!pendingOtpEmail) {
+            const res = await cPost("/api/login", { email, password });
+            if (res.otp) {
+              pendingOtpEmail = email;
+              document.getElementById("otpBox").classList.remove("hidden");
+              toast(`Demo OTP: ${res.otp} (enter it above)`);
+              return;
+            }
+            token = res.token;
+          } else {
+            const res = await cPost("/api/verify_otp", { email: pendingOtpEmail, otp });
+            token = res.token;
+            pendingOtpEmail = "";
+            document.getElementById("otpBox").classList.add("hidden");
+          }
+          localStorage.setItem("bank_token", token);
+          await loadDashboard();
+        } else {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          currentUser = {
+            name: data.user.user_metadata?.name || email.split("@")[0],
+            email: data.user.email,
+            account_no: "SB-" + data.user.id.slice(0, 8).toUpperCase(),
+            balance: Number(localStorage.getItem("sb_bal_" + data.user.id) || 10000),
+            daily_limit: 50000,
+            frozen: false,
+            role: "customer"
+          };
+          transactions = JSON.parse(localStorage.getItem("sb_tx_" + data.user.id) || "[]");
+          enterApp();
+        }
+        toast("Signed in successfully");
+      } catch (e) {
+        toast(e.message, true);
+      }
+    }
+
+    async function handleRegister() {
+      const name = document.getElementById("regName").value.trim();
+      const email = document.getElementById("regEmail").value.trim();
+      const password = document.getElementById("regPass").value;
+      const pin = document.getElementById("regPin").value.trim();
+      try {
+        if (mode === "c") {
+          await cPost("/api/register", { name, email, password, pin });
+          toast("Registered on C server! You can now sign in.");
+        } else {
+          const { error } = await sb.auth.signUp({ email, password, options: { data: { name, pin } } });
+          if (error) throw error;
+          toast("Registered on Supabase! Check email or sign in.");
+        }
+      } catch (e) {
+        toast(e.message, true);
+      }
+    }
+
+    async function loadDashboard() {
+      if (mode === "c") {
+        const d = await cPost("/api/dashboard");
+        currentUser = d.user || d;
+        const h = await cPost("/api/history", { limit: 50 });
+        transactions = h.transactions || h.items || [];
+        enterApp();
+      }
+    }
+
+    function enterApp() {
+      document.getElementById("authSection").classList.add("hidden");
+      document.getElementById("appSection").classList.remove("hidden");
+      document.getElementById("logoutBtn").classList.remove("hidden");
+      document.getElementById("dashName").textContent = currentUser.name || currentUser.email;
+      document.getElementById("dashAc").textContent = "A/C: " + (currentUser.account_no || currentUser.ac || "501000000001");
+      document.getElementById("dashLimit").textContent = "₹ " + Number(currentUser.daily_limit || 50000).toLocaleString();
+      document.getElementById("dashStatus").textContent = currentUser.frozen ? "FROZEN" : "ACTIVE";
+      document.getElementById("dashStatus").className = "badge " + (currentUser.frozen ? "badge-err" : "badge-ok");
+      if (currentUser.role === "admin") document.getElementById("adminTabBtn").classList.remove("hidden");
+      renderBalance();
+      renderRecent();
+      renderHistory();
+    }
+
+    function renderBalance() {
+      const el = document.getElementById("dashBalance");
+      el.textContent = balanceVisible ? `₹ ${Number(currentUser.balance || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}` : "₹ ••••••";
+    }
+    function toggleBalance() { balanceVisible = !balanceVisible; renderBalance(); }
+
+    function renderRecent() {
+      const tbody = document.getElementById("recentTxBody");
+      const list = transactions.slice(0, 5);
+      if (!list.length) { tbody.innerHTML = `<tr><td colspan="4" class="muted">No transactions yet.</td></tr>`; return; }
+      tbody.innerHTML = list.map(t => `
+        <tr>
+          <td>${t.date || t.created_at || "Today"}</td>
+          <td><span class="badge ${t.type === 'deposit' ? 'badge-ok' : 'badge-warn'}">${t.type}</span></td>
+          <td>${t.note || t.desc || "-"}</td>
+          <td>₹ ${Number(t.amount).toLocaleString("en-IN")}</td>
+        </tr>`).join("");
+    }
+
+    function renderHistory() {
+      const q = (document.getElementById("histSearch").value || "").toLowerCase();
+      const tbody = document.getElementById("histBody");
+      const filtered = transactions.filter(t => JSON.stringify(t).toLowerCase().includes(q));
+      tbody.innerHTML = filtered.map((t, i) => `
+        <tr>
+          <td>${t.id || i + 1}</td>
+          <td>${t.date || t.created_at || "Today"}</td>
+          <td>${t.type}</td>
+          <td>${t.note || t.desc || "-"}</td>
+          <td>₹ ${Number(t.amount).toLocaleString("en-IN")}</td>
+        </tr>`).join("") || `<tr><td colspan="5" class="muted">No matching transactions.</td></tr>`;
+    }
+
+    async function doDeposit() {
+      const amount = Number(document.getElementById("depAmt").value);
+      const note = document.getElementById("depNote").value || "Deposit";
+      try {
+        if (mode === "c") {
+          await cPost("/api/deposit", { amount, note });
+          await loadDashboard();
+        } else {
+          currentUser.balance += amount;
+          transactions.unshift({ id: Date.now(), date: new Date().toLocaleDateString(), type: "deposit", note, amount });
+          enterApp();
+        }
+        toast("Deposit successful");
+      } catch (e) { toast(e.message, true); }
+    }
+
+    async function doWithdraw() {
+      const amount = Number(document.getElementById("witAmt").value);
+      const pin = document.getElementById("witPin").value;
+      const note = document.getElementById("witNote").value || "Withdraw";
+      try {
+        if (mode === "c") {
+          await cPost("/api/withdraw", { amount, pin, note });
+          await loadDashboard();
+        } else {
+          if (amount > currentUser.balance) throw new Error("Insufficient balance");
+          currentUser.balance -= amount;
+          transactions.unshift({ id: Date.now(), date: new Date().toLocaleDateString(), type: "withdraw", note, amount });
+          enterApp();
+        }
+        toast("Withdrawal successful");
+      } catch (e) { toast(e.message, true); }
+    }
+
+    async function doTransfer() {
+      const to = document.getElementById("trTo").value.trim();
+      const amount = Number(document.getElementById("trAmt").value);
+      const pin = document.getElementById("trPin").value;
+      try {
+        if (mode === "c") {
+          await cPost("/api/transfer", { to, amount, pin });
+          await loadDashboard();
+        } else {
+          if (amount > currentUser.balance) throw new Error("Insufficient balance");
+          currentUser.balance -= amount;
+          transactions.unshift({ id: Date.now(), date: new Date().toLocaleDateString(), type: "transfer", note: "To " + to, amount });
+          enterApp();
+        }
+        toast("Transfer successful");
+      } catch (e) { toast(e.message, true); }
+    }
+
+    async function generateSlip() {
+      const pin = document.getElementById("slipPin").value;
+      const box = document.getElementById("slipOutput");
+      try {
+        let ref = "BAL-" + new Date().toISOString().slice(0,10).replace(/-/g,"") + "-000001";
+        let bal = currentUser.balance;
+        if (mode === "c") {
+          const r = await cPost("/api/balance", { pin });
+          ref = r.ref || ref;
+          bal = r.balance ?? bal;
+        }
+        box.innerHTML = `
+          <h3>MY BANK ATM SLIP</h3>
+          <p>Ref: ${ref}</p>
+          <p>Date: ${new Date().toLocaleString()}</p>
+          <p>A/C: ${currentUser.account_no || "5010****0001"}</p>
+          <p><strong>Balance: ₹ ${Number(bal).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</strong></p>
+          <hr style="margin:8px 0; border-top:1px dashed #94a3b8"/>
+          <p>Last 5 Transactions:</p>
+          ${transactions.slice(0,5).map(t => `<div>${t.type.toUpperCase()} ₹${t.amount}</div>`).join("") || "<div>None</div>"}
+        `;
+        box.classList.remove("hidden");
+      } catch (e) { toast(e.message, true); }
+    }
+
+    async function changePin() {
+      try {
+        if (mode === "c") await cPost("/api/change_pin", { old_pin: document.getElementById("oldPin").value, new_pin: document.getElementById("newPin").value });
+        toast("PIN updated");
+      } catch (e) { toast(e.message, true); }
+    }
+
+    async function toggleFreeze() {
+      try {
+        if (mode === "c") { await cPost("/api/freeze", { pin: document.getElementById("freezePin").value }); await loadDashboard(); }
+        toast("Account freeze status updated");
+      } catch (e) { toast(e.message, true); }
+    }
+
+    function exportCSV() {
+      const rows = [["ID","Date","Type","Description","Amount"], ...transactions.map(t => [t.id||"", t.date||"", t.type, t.note||t.desc||"", t.amount])];
+      const csv = rows.map(r => r.join(",")).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      a.download = "bank_statement.csv";
+      a.click();
+    }
+
+    function showTab(name, btn) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      document.getElementById("tab-" + name).classList.remove("hidden");
+      btn.classList.add("active");
+    }
+
+    function logout() {
+      token = ""; currentUser = null; localStorage.removeItem("bank_token");
+      document.getElementById("appSection").classList.add("hidden");
+      document.getElementById("authSection").classList.remove("hidden");
+      document.getElementById("logoutBtn").classList.add("hidden");
+    }
+  </script>
+</body>
+</html>

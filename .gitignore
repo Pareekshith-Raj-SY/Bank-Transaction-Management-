@@ -1,0 +1,5 @@
+backend/bank.dat
+backend/bank_server
+backend/*.o
+backend/*.exe
+.DS_Store
