@@ -131,11 +131,14 @@
         <input id="loginEmail" type="email" value="demo@bank.com" placeholder="you@bank.com" />
         <label>Password</label>
         <input id="loginPass" type="password" value="demo123" placeholder="Password" />
+        <label>4-Digit Transaction PIN</label>
+        <input id="loginPin" type="password" maxlength="4" value="1234" placeholder="1234" />
         <div id="otpBox" class="hidden">
           <label>One-Time Password (OTP)</label>
           <input id="loginOtp" type="text" placeholder="Enter 6-digit OTP" />
         </div>
         <button class="btn-primary" style="width:100%" onclick="handleLogin()">Sign In</button>
+        <button class="btn-outline btn-sm" style="width:100%; margin-top:8px;" onclick="handleForgotPassword()">Forgot Password?</button>
       </div>
 
       <div class="card">
@@ -401,6 +404,22 @@
           enterApp();
         }
         toast("Signed in successfully");
+      } catch (e) {
+        toast(e.message, true);
+      }
+    }
+
+    async function handleForgotPassword() {
+      const email = document.getElementById("loginEmail").value.trim();
+      if (!email) return toast("Enter your email above first", true);
+      try {
+        if (mode === "supabase") {
+          const { error } = await sb.auth.resetPasswordForEmail(email);
+          if (error) throw error;
+          toast("Password reset link sent to " + email);
+        } else {
+          toast("In C Server mode, use demo123 / admin123 or register a new account.");
+        }
       } catch (e) {
         toast(e.message, true);
       }
