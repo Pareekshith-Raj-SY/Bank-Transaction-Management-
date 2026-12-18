@@ -462,9 +462,27 @@
     }
     function toggleBalance() { balanceVisible = !balanceVisible; renderBalance(); }
 
-    function setAccountNumber() {
+    async function setAccountNumber() {
       const ac = document.getElementById("dashAcInput").value.trim();
       if (!ac) return toast("Please enter an account number", true);
+      if (mode === "supabase") {
+        try {
+          let { data: acc, error } = await sb.from("accounts").select("*").eq("account_no", ac).maybeSingle();
+          if (!error && !acc) {
+            const newAcc = { account_no: ac, name: "User " + ac.slice(-4), email: `user${ac.slice(-4)}@bank.com`, balance: 10000, daily_limit: 50000, frozen: false, role: "customer" };
+            const ins = await sb.from("accounts").insert(newAcc).select().single();
+            if (!ins.error) acc = ins.data;
+          }
+          if (acc) {
+            currentUser = acc;
+            const txRes = await sb.from("transactions").select("*").eq("account_no", ac).order("created_at", { ascending: false }).limit(50);
+            transactions = txRes.data || [];
+            saveCurrentAccount();
+            enterApp();
+            return toast(`Loaded ${ac} from Supabase`);
+          }
+        } catch (e) { /* fallback to local */ }
+      }
       saveCurrentAccount();
       const db = getAccountsDB();
       if (db[ac]) {
@@ -523,8 +541,11 @@
           await cPost("/api/deposit", { amount, note });
           await loadDashboard();
         } else {
-          currentUser.balance += amount;
+          currentUser.balance = Number(currentUser.balance) + amount;
           transactions.unshift({ id: Date.now(), date: new Date().toLocaleDateString(), type: "deposit", note, amount });
+          await sb.from("accounts").upsert({ account_no: currentUser.account_no, name: currentUser.name, email: currentUser.email, balance: currentUser.balance });
+          await sb.from("transactions").insert({ account_no: currentUser.account_no, type: "deposit", note, amount });
+          saveCurrentAccount();
           enterApp();
         }
         toast("Deposit successful");
@@ -541,8 +562,11 @@
           await loadDashboard();
         } else {
           if (amount > currentUser.balance) throw new Error("Insufficient balance");
-          currentUser.balance -= amount;
+          currentUser.balance = Number(currentUser.balance) - amount;
           transactions.unshift({ id: Date.now(), date: new Date().toLocaleDateString(), type: "withdraw", note, amount });
+          await sb.from("accounts").upsert({ account_no: currentUser.account_no, name: currentUser.name, email: currentUser.email, balance: currentUser.balance });
+          await sb.from("transactions").insert({ account_no: currentUser.account_no, type: "withdraw", note, amount });
+          saveCurrentAccount();
           enterApp();
         }
         toast("Withdrawal successful");
@@ -559,8 +583,11 @@
           await loadDashboard();
         } else {
           if (amount > currentUser.balance) throw new Error("Insufficient balance");
-          currentUser.balance -= amount;
+          currentUser.balance = Number(currentUser.balance) - amount;
           transactions.unshift({ id: Date.now(), date: new Date().toLocaleDateString(), type: "transfer", note: "To " + to, amount });
+          await sb.from("accounts").upsert({ account_no: currentUser.account_no, name: currentUser.name, email: currentUser.email, balance: currentUser.balance });
+          await sb.from("transactions").insert({ account_no: currentUser.account_no, type: "transfer", note: "To " + to, amount });
+          saveCurrentAccount();
           enterApp();
         }
         toast("Transfer successful");
