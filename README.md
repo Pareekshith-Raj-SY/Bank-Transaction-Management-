@@ -54,6 +54,23 @@ flutter run -d chrome   # or: flutter run   (Android emulator / phone / desktop)
 All three are in `ds.h` (`ENQUEUE/DEQUEUE`, `PUSH/POP`) and used in `main.c`.
 Data is saved to `bank.dat` after every write request.
 
+```c
+/* Linked List node */
+typedef struct Txn {
+    int id, uid; char type[14]; double amount, balance_after;
+    char desc[80], cat[16]; int other_uid, flagged; char flag_reason[40]; time_t ts;
+    struct Txn *next;
+} Txn;
+
+/* Queue (FIFO): insert at tail, remove from head */
+#define ENQUEUE(h,t,n) do { (n)->next=NULL; if(t) (t)->next=(n); else (h)=(n); (t)=(n); } while(0)
+#define DEQUEUE(h,t,out) do { (out)=(h); if(h){ (h)=(h)->next; if(!(h)) (t)=NULL; (out)->next=NULL; } } while(0)
+
+/* Stack (LIFO): push and pop at head */
+#define PUSH(top,n) do { (n)->next=(top); (top)=(n); } while(0)
+#define POP(top,out) do { (out)=(top); if(top) (top)=(top)->next; } while(0)
+```
+
 ## 4. Features
 
 **Core** - register / login (SHA-256 + salt hashed passwords) with OTP two-step login, dashboard (balance hidden until tapped), deposit, withdraw, transfer, history with search + type/date/amount filters + pagination, PDF statement and CSV export, admin panel (users, all transactions, fraud-flagged filter, audit trail, freeze/unlock).
