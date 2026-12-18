@@ -305,6 +305,17 @@
       document.getElementById("modeC").classList.toggle("active", mode === "c");
       document.getElementById("modeSupa").classList.toggle("active", mode === "supabase");
       document.getElementById("dashModeLabel").textContent = mode === "c" ? "C Server" : "Supabase Cloud";
+      currentUser = JSON.parse(localStorage.getItem("bank_demo_user") || "null") || {
+        name: "Pareekshith Raj",
+        email: "demo@bank.com",
+        account_no: "501000000001",
+        balance: 25000,
+        daily_limit: 50000,
+        frozen: false,
+        role: "admin"
+      };
+      transactions = JSON.parse(localStorage.getItem("bank_demo_tx") || "[]");
+      enterApp();
     });
     let token = localStorage.getItem("bank_token") || "";
     let currentUser = null;
