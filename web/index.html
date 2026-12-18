@@ -297,9 +297,15 @@
     const SUPABASE_KEY = "sb_publishable_1BQ_wOaZufFWXWwmSzoe3Q_FNeo6Fx9";
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    let mode = "c"; // "c" or "supabase"
+    const isLocalC = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+    let mode = isLocalC ? "c" : "supabase";
     let cApiBase = window.location.protocol.startsWith("http") && window.location.port === "8080"
       ? "" : "http://localhost:8080";
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("modeC").classList.toggle("active", mode === "c");
+      document.getElementById("modeSupa").classList.toggle("active", mode === "supabase");
+      document.getElementById("dashModeLabel").textContent = mode === "c" ? "C Server" : "Supabase Cloud";
+    });
     let token = localStorage.getItem("bank_token") || "";
     let currentUser = null;
     let transactions = [];
