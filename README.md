@@ -54,21 +54,148 @@ flutter run -d chrome   # or: flutter run   (Android emulator / phone / desktop)
 All three are in `ds.h` (`ENQUEUE/DEQUEUE`, `PUSH/POP`) and used in `main.c`.
 Data is saved to `bank.dat` after every write request.
 
+### 3.1 Linked List (Complete C Program)
+
 ```c
-/* Linked List node */
-typedef struct Txn {
-    int id, uid; char type[14]; double amount, balance_after;
-    char desc[80], cat[16]; int other_uid, flagged; char flag_reason[40]; time_t ts;
-    struct Txn *next;
-} Txn;
+#include <stdio.h>
+#include <stdlib.h>
 
-/* Queue (FIFO): insert at tail, remove from head */
-#define ENQUEUE(h,t,n) do { (n)->next=NULL; if(t) (t)->next=(n); else (h)=(n); (t)=(n); } while(0)
-#define DEQUEUE(h,t,out) do { (out)=(h); if(h){ (h)=(h)->next; if(!(h)) (t)=NULL; (out)->next=NULL; } } while(0)
+typedef struct Node {
+    int id;
+    double amount;
+    struct Node *next;
+} Node;
 
-/* Stack (LIFO): push and pop at head */
-#define PUSH(top,n) do { (n)->next=(top); (top)=(n); } while(0)
-#define POP(top,out) do { (out)=(top); if(top) (top)=(top)->next; } while(0)
+Node *head = NULL;
+
+void insertEnd(int id, double amount) {
+    Node *newNode = (Node *)malloc(sizeof(Node));
+    newNode->id = id;
+    newNode->amount = amount;
+    newNode->next = NULL;
+
+    if (head == NULL) {
+        head = newNode;
+        return;
+    }
+    Node *temp = head;
+    while (temp->next != NULL) {
+        temp = temp->next;
+    }
+    temp->next = newNode;
+}
+
+void displayList() {
+    Node *temp = head;
+    printf("Linked List (Transactions):\n");
+    while (temp != NULL) {
+        printf("  ID: %d | Amount: %.2f\n", temp->id, temp->amount);
+        temp = temp->next;
+    }
+}
+
+int main() {
+    insertEnd(1, 5000.00);
+    insertEnd(2, 1500.00);
+    insertEnd(3, 2500.00);
+    displayList();
+    return 0;
+}
+```
+
+### 3.2 Queue — FIFO (Complete C Program)
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct QNode {
+    int id;
+    double amount;
+    struct QNode *next;
+} QNode;
+
+QNode *front = NULL, *rear = NULL;
+
+void enqueue(int id, double amount) {
+    QNode *newNode = (QNode *)malloc(sizeof(QNode));
+    newNode->id = id;
+    newNode->amount = amount;
+    newNode->next = NULL;
+
+    if (rear == NULL) {
+        front = rear = newNode;
+        return;
+    }
+    rear->next = newNode;
+    rear = newNode;
+}
+
+void dequeue() {
+    if (front == NULL) {
+        printf("Queue is empty\n");
+        return;
+    }
+    QNode *temp = front;
+    printf("Dequeued ID: %d | Amount: %.2f\n", temp->id, temp->amount);
+    front = front->next;
+    if (front == NULL) {
+        rear = NULL;
+    }
+    free(temp);
+}
+
+int main() {
+    enqueue(101, 1000.00);
+    enqueue(102, 2000.00);
+    enqueue(103, 3000.00);
+    dequeue();
+    dequeue();
+    return 0;
+}
+```
+
+### 3.3 Stack — LIFO (Complete C Program)
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct SNode {
+    int id;
+    double amount;
+    struct SNode *next;
+} SNode;
+
+SNode *top = NULL;
+
+void push(int id, double amount) {
+    SNode *newNode = (SNode *)malloc(sizeof(SNode));
+    newNode->id = id;
+    newNode->amount = amount;
+    newNode->next = top;
+    top = newNode;
+}
+
+void pop() {
+    if (top == NULL) {
+        printf("Stack is empty\n");
+        return;
+    }
+    SNode *temp = top;
+    printf("Popped ID: %d | Amount: %.2f\n", temp->id, temp->amount);
+    top = top->next;
+    free(temp);
+}
+
+int main() {
+    push(1, 500.00);
+    push(2, 1200.00);
+    push(3, 3500.00);
+    pop();
+    pop();
+    return 0;
+}
 ```
 
 ## 4. Features
