@@ -1,7 +1,8 @@
 # MY BANK - Bank Transaction Management System
 
+* **Website:** https://pareekshith-raj-sy.github.io/Bank-Transaction-Management-/web/ (enable GitHub Pages on `main` → `/ (root)`)
 * **Backend:** pure C (linked lists, queues, stacks) - a tiny HTTP/JSON server, no external libraries
-* **Frontend:** Flutter (Android, iOS, web, desktop)
+* **Frontend:** Web (`web/index.html` with C Server + Supabase) & Flutter (Android, iOS, web, desktop)
 
 ```
 bank_project/
