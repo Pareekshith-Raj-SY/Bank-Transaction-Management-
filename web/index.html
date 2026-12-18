@@ -169,7 +169,11 @@
           <div class="card">
             <div class="muted">Account Holder</div>
             <div id="dashName" class="stat-value" style="font-size:1.3rem;">—</div>
-            <div id="dashAc" class="muted">A/C: —</div>
+            <div id="dashAc" class="muted" style="margin-bottom:8px;">A/C: —</div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <input id="dashAcInput" type="text" placeholder="Enter Account No." style="margin:0; padding:6px 10px; font-size:0.85rem;" />
+              <button class="btn-primary btn-sm" onclick="setAccountNumber()">Set A/C</button>
+            </div>
           </div>
           <div class="card">
             <div class="row-between">
@@ -445,6 +449,15 @@
       el.textContent = balanceVisible ? `₹ ${Number(currentUser.balance || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}` : "₹ ••••••";
     }
     function toggleBalance() { balanceVisible = !balanceVisible; renderBalance(); }
+
+    function setAccountNumber() {
+      const ac = document.getElementById("dashAcInput").value.trim();
+      if (!ac) return toast("Please enter an account number", true);
+      currentUser.account_no = ac;
+      localStorage.setItem("bank_demo_user", JSON.stringify(currentUser));
+      document.getElementById("dashAc").textContent = "A/C: " + ac;
+      toast("Account number updated to " + ac);
+    }
 
     function renderRecent() {
       const tbody = document.getElementById("recentTxBody");
