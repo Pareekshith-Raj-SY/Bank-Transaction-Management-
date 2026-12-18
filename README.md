@@ -1,6 +1,6 @@
 # MY BANK - Bank Transaction Management System
 
-* **Website:** https://pareekshith-raj-sy.github.io/Bank-Transaction-Management-/web/ (enable GitHub Pages on `main` → `/ (root)`)
+* **Live Website (Vercel):** https://bank-transaction-management.vercel.app/
 * **Backend:** pure C (linked lists, queues, stacks) - a tiny HTTP/JSON server, no external libraries
 * **Frontend:** Web (`web/index.html` with C Server + Supabase) & Flutter (Android, iOS, web, desktop)
 
