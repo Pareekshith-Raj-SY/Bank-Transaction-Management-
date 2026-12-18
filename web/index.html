@@ -326,12 +326,6 @@
       document.getElementById("modeC").classList.toggle("active", mode === "c");
       document.getElementById("modeSupa").classList.toggle("active", mode === "supabase");
       document.getElementById("dashModeLabel").textContent = mode === "c" ? "C Server" : "Supabase Cloud";
-      const db = getAccountsDB();
-      const activeAc = localStorage.getItem("bank_active_ac") || "501000000001";
-      const acc = db[activeAc] || DEFAULT_ACCOUNTS["501000000001"];
-      currentUser = { ...acc };
-      transactions = acc.tx || [];
-      enterApp();
     });
     let token = localStorage.getItem("bank_token") || "";
     let currentUser = null;
