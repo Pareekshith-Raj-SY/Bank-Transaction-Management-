@@ -198,6 +198,10 @@
           </div>
         </div>
         <div class="card">
+          <h3 id="lblTxGraph">Daily Transaction Graph</h3>
+          <div id="txChart" style="display:flex; align-items:flex-end; gap:10px; height:160px; padding:12px 4px 4px; border-bottom:1px solid var(--border); overflow-x:auto;"></div>
+        </div>
+        <div class="card">
           <h3 id="lblRecentTx">Recent Transactions</h3>
           <table>
             <thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Amount</th></tr></thead>
@@ -511,6 +515,7 @@
       document.getElementById("dashStatus").className = "badge " + (currentUser.frozen ? "badge-err" : "badge-ok");
       if (currentUser.role === "admin") document.getElementById("adminTabBtn").classList.remove("hidden");
       renderBalance();
+      renderChart();
       renderRecent();
       renderHistory();
     }
@@ -563,6 +568,31 @@
       }
       saveCurrentAccount();
       enterApp();
+    }
+
+    function renderChart() {
+      const box = document.getElementById("txChart");
+      if (!box) return;
+      if (!transactions.length) {
+        box.innerHTML = `<span class="muted">No transaction data yet to plot.</span>`;
+        return;
+      }
+      const byDay = {};
+      transactions.forEach(t => {
+        const d = (t.date || (t.created_at ? String(t.created_at).slice(0, 10) : "Today"));
+        byDay[d] = (byDay[d] || 0) + Number(t.amount || 0);
+      });
+      const entries = Object.entries(byDay).slice(0, 10).reverse();
+      const maxVal = Math.max(...entries.map(e => e[1]), 1);
+      box.innerHTML = entries.map(([day, total]) => {
+        const h = Math.max(12, Math.round((total / maxVal) * 115));
+        return `
+          <div style="display:flex; flex-direction:column; align-items:center; min-width:56px; flex:1;">
+            <span style="font-size:0.72rem; color:var(--muted); margin-bottom:4px;">₹${total.toLocaleString("en-IN")}</span>
+            <div style="width:28px; height:${h}px; background:linear-gradient(180deg, #3b82f6, #06b6d4); border-radius:6px 6px 0 0;"></div>
+            <span style="font-size:0.7rem; color:var(--muted); margin-top:6px; white-space:nowrap;">${day}</span>
+          </div>`;
+      }).join("");
     }
 
     function renderRecent() {
