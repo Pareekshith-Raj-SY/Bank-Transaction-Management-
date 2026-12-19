@@ -143,6 +143,7 @@
           <input id="loginOtp" type="text" placeholder="Enter 6-digit OTP" />
         </div>
         <button class="btn-primary" style="width:100%" onclick="handleLogin()">Sign In</button>
+        <button class="btn-success" style="width:100%; margin-top:8px;" onclick="biometricLogin()">Sign In with Biometric (Fingerprint / Face ID)</button>
         <button class="btn-outline btn-sm" style="width:100%; margin-top:8px;" onclick="handleForgotPassword()">Forgot Password?</button>
       </div>
 
@@ -340,6 +341,11 @@
             <label>PIN</label>
             <input id="freezePin" type="password" maxlength="4" placeholder="1234" />
             <button class="btn-danger" onclick="toggleFreeze()">Toggle Freeze</button>
+          </div>
+          <div class="card">
+            <h3>Biometric Authentication</h3>
+            <p class="muted" style="margin-bottom:12px;">Enable Fingerprint / Face ID / Windows Hello for quick sign-in.</p>
+            <button class="btn-success" onclick="registerBiometric()">Enable Biometric Login</button>
           </div>
         </div>
       </div>
@@ -794,6 +800,54 @@
         <div style="margin-top:6px;"><strong>Total Maturity Amount:</strong> ₹ ${total.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
       `;
       box.classList.remove("hidden");
+    }
+
+    async function registerBiometric() {
+      if (!window.PublicKeyCredential) return toast("Biometric (WebAuthn) not supported on this browser", true);
+      try {
+        const challenge = crypto.getRandomValues(new Uint8Array(32));
+        const userId = new TextEncoder().encode(currentUser.account_no || currentUser.email);
+        const cred = await navigator.credentials.create({
+          publicKey: {
+            challenge,
+            rp: { name: "MY BANK", id: window.location.hostname },
+            user: { id: userId, name: currentUser.email, displayName: currentUser.name },
+            pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+            authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" },
+            timeout: 60000
+          }
+        });
+        const credId = btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
+        localStorage.setItem("bank_bio_cred", JSON.stringify({ credId, account_no: currentUser.account_no }));
+        toast("Biometric login enabled for " + currentUser.name);
+      } catch (e) {
+        toast("Biometric setup cancelled or failed: " + e.message, true);
+      }
+    }
+
+    async function biometricLogin() {
+      if (!window.PublicKeyCredential) return toast("Biometric (WebAuthn) not supported on this browser", true);
+      const saved = JSON.parse(localStorage.getItem("bank_bio_cred") || "null");
+      if (!saved) return toast("No biometric registered yet. Sign in first and enable it under Security.", true);
+      try {
+        const rawId = Uint8Array.from(atob(saved.credId), c => c.charCodeAt(0));
+        await navigator.credentials.get({
+          publicKey: {
+            challenge: crypto.getRandomValues(new Uint8Array(32)),
+            allowCredentials: [{ type: "public-key", id: rawId }],
+            userVerification: "required",
+            timeout: 60000
+          }
+        });
+        const db = getAccountsDB();
+        const acc = db[saved.account_no] || DEFAULT_ACCOUNTS["501000000001"];
+        currentUser = { ...acc };
+        transactions = acc.tx || [];
+        enterApp();
+        toast("Signed in with Biometric!");
+      } catch (e) {
+        toast("Biometric verification failed: " + e.message, true);
+      }
     }
 
     async function changePin() {
