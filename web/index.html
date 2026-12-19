@@ -167,6 +167,7 @@
         <button id="tabBtnTransact" class="tab" onclick="showTab('transact', this)">Deposit / Withdraw / Transfer</button>
         <button id="tabBtnHistory" class="tab" onclick="showTab('history', this)">Transactions</button>
         <button id="tabBtnSlip" class="tab" onclick="showTab('slip', this)">Balance Slip</button>
+        <button id="tabBtnInterest" class="tab" onclick="showTab('interest', this)">Interest Calculator</button>
         <button id="tabBtnSecurity" class="tab" onclick="showTab('security', this)">Security</button>
         <button id="adminTabBtn" class="tab hidden" onclick="showTab('admin', this)">Admin Panel</button>
       </div>
@@ -299,6 +300,26 @@
           <input id="slipPin" type="password" maxlength="4" value="1234" />
           <button class="btn-primary" style="width:100%" onclick="generateSlip()">Generate Slip</button>
           <div id="slipOutput" class="slip hidden"></div>
+        </div>
+      </div>
+
+      <!-- INTEREST CALCULATOR -->
+      <div id="tab-interest" class="tab-panel hidden">
+        <div class="card" style="max-width:480px; margin:0 auto;">
+          <h3>Interest Calculator</h3>
+          <label>Principal Amount (₹)</label>
+          <input id="intPrincipal" type="number" min="1" value="10000" />
+          <label>Annual Interest Rate (%)</label>
+          <input id="intRate" type="number" min="0.1" step="0.1" value="6.5" />
+          <label>Time Period (Years)</label>
+          <input id="intYears" type="number" min="0.5" step="0.5" value="2" />
+          <label>Interest Type</label>
+          <select id="intType">
+            <option value="simple">Simple Interest</option>
+            <option value="compound">Compound Interest (Annual)</option>
+          </select>
+          <button class="btn-primary" style="width:100%" onclick="calcInterest()">Calculate Interest</button>
+          <div id="intResult" class="card hidden" style="margin-top:14px; background:var(--surface-2);"></div>
         </div>
       </div>
 
@@ -739,6 +760,27 @@
         `;
         box.classList.remove("hidden");
       } catch (e) { toast(e.message, true); }
+    }
+
+    function calcInterest() {
+      const p = Number(document.getElementById("intPrincipal").value);
+      const r = Number(document.getElementById("intRate").value);
+      const t = Number(document.getElementById("intYears").value);
+      const type = document.getElementById("intType").value;
+      if (p <= 0 || r <= 0 || t <= 0) return toast("Enter valid positive numbers", true);
+      let interest = 0;
+      if (type === "simple") {
+        interest = (p * r * t) / 100;
+      } else {
+        interest = p * Math.pow(1 + r / 100, t) - p;
+      }
+      const total = p + interest;
+      const box = document.getElementById("intResult");
+      box.innerHTML = `
+        <div><strong>Interest Earned:</strong> ₹ ${interest.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+        <div style="margin-top:6px;"><strong>Total Maturity Amount:</strong> ₹ ${total.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+      `;
+      box.classList.remove("hidden");
     }
 
     async function changePin() {
