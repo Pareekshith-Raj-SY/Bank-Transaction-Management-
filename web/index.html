@@ -492,16 +492,29 @@
         } else {
           const { data, error } = await sb.auth.signInWithPassword({ email, password });
           if (error) throw error;
-          currentUser = {
+          const acNo = "SB-" + data.user.id.slice(0, 8).toUpperCase();
+          const db = getAccountsDB();
+          let acc = null;
+          let txs = [];
+          try {
+            const accRes = await sb.from("accounts").select("*").eq("account_no", acNo).maybeSingle();
+            if (accRes.data) acc = accRes.data;
+            const txRes = await sb.from("transactions").select("*").eq("account_no", acNo).order("created_at", { ascending: false }).limit(200);
+            if (txRes.data && txRes.data.length) txs = txRes.data;
+          } catch (e) { /* fallback to local */ }
+          if (!acc && db[acNo]) acc = db[acNo];
+          if (!txs.length && db[acNo]?.tx?.length) txs = db[acNo].tx;
+          currentUser = acc || {
             name: data.user.user_metadata?.name || email.split("@")[0],
             email: data.user.email,
-            account_no: "SB-" + data.user.id.slice(0, 8).toUpperCase(),
+            account_no: acNo,
             balance: Number(localStorage.getItem("sb_bal_" + data.user.id) || 10000),
             daily_limit: 50000,
             frozen: false,
             role: "customer"
           };
-          transactions = JSON.parse(localStorage.getItem("sb_tx_" + data.user.id) || "[]");
+          transactions = txs;
+          saveCurrentAccount();
           enterApp();
         }
         toast("Signed in successfully");
