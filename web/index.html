@@ -582,7 +582,7 @@
         const d = (t.date || (t.created_at ? String(t.created_at).slice(0, 10) : "Today"));
         byDay[d] = (byDay[d] || 0) + Number(t.amount || 0);
       });
-      const entries = Object.entries(byDay).slice(0, 10).reverse();
+      const entries = Object.entries(byDay).reverse();
       const maxVal = Math.max(...entries.map(e => e[1]), 1);
       box.innerHTML = entries.map(([day, total]) => {
         const h = Math.max(12, Math.round((total / maxVal) * 115));
