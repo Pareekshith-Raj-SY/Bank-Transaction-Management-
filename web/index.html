@@ -215,6 +215,15 @@
         <div class="grid grid-3">
           <div class="card">
             <h3>Deposit</h3>
+            <label>Bank Name</label>
+            <select id="depBank">
+              <option value="MY BANK">MY BANK</option>
+              <option value="SBI">SBI</option>
+              <option value="HDFC Bank">HDFC Bank</option>
+              <option value="ICICI Bank">ICICI Bank</option>
+              <option value="Axis Bank">Axis Bank</option>
+              <option value="Canara Bank">Canara Bank</option>
+            </select>
             <label>Amount (₹)</label>
             <input id="depAmt" type="number" min="1" placeholder="1000" />
             <label>Note</label>
@@ -223,6 +232,15 @@
           </div>
           <div class="card">
             <h3>Withdraw</h3>
+            <label>Bank Name</label>
+            <select id="witBank">
+              <option value="MY BANK">MY BANK</option>
+              <option value="SBI">SBI</option>
+              <option value="HDFC Bank">HDFC Bank</option>
+              <option value="ICICI Bank">ICICI Bank</option>
+              <option value="Axis Bank">Axis Bank</option>
+              <option value="Canara Bank">Canara Bank</option>
+            </select>
             <label>Amount (₹)</label>
             <input id="witAmt" type="number" min="1" placeholder="500" />
             <label>Transaction PIN</label>
@@ -233,6 +251,15 @@
           </div>
           <div class="card">
             <h3>Transfer</h3>
+            <label>Bank Name</label>
+            <select id="trBank">
+              <option value="MY BANK">MY BANK</option>
+              <option value="SBI">SBI</option>
+              <option value="HDFC Bank">HDFC Bank</option>
+              <option value="ICICI Bank">ICICI Bank</option>
+              <option value="Axis Bank">Axis Bank</option>
+              <option value="Canara Bank">Canara Bank</option>
+            </select>
             <label>Recipient Account / Email</label>
             <input id="trTo" type="text" placeholder="501000000003 or friend@bank.com" />
             <label>Amount (₹)</label>
@@ -624,7 +651,8 @@
 
     async function doDeposit() {
       const amount = Number(document.getElementById("depAmt").value);
-      const note = document.getElementById("depNote").value || "Deposit";
+      const bank = document.getElementById("depBank").value;
+      const note = `[${bank}] ` + (document.getElementById("depNote").value || "Deposit");
       try {
         if (mode === "c") {
           await cPost("/api/deposit", { amount, note });
@@ -644,7 +672,8 @@
     async function doWithdraw() {
       const amount = Number(document.getElementById("witAmt").value);
       const pin = document.getElementById("witPin").value;
-      const note = document.getElementById("witNote").value || "Withdraw";
+      const bank = document.getElementById("witBank").value;
+      const note = `[${bank}] ` + (document.getElementById("witNote").value || "Withdraw");
       try {
         if (mode === "c") {
           await cPost("/api/withdraw", { amount, pin, note });
@@ -666,6 +695,7 @@
       const to = document.getElementById("trTo").value.trim();
       const amount = Number(document.getElementById("trAmt").value);
       const pin = document.getElementById("trPin").value;
+      const bank = document.getElementById("trBank").value;
       try {
         if (mode === "c") {
           await cPost("/api/transfer", { to, amount, pin });
@@ -673,9 +703,9 @@
         } else {
           if (amount > currentUser.balance) throw new Error("Insufficient balance");
           currentUser.balance = Number(currentUser.balance) - amount;
-          transactions.unshift({ id: Date.now(), date: new Date().toLocaleDateString(), type: "transfer", note: "To " + to, amount });
+          transactions.unshift({ id: Date.now(), date: new Date().toLocaleDateString(), type: "transfer", note: `[${bank}] To ` + to, amount });
           await sb.from("accounts").upsert({ account_no: currentUser.account_no, name: currentUser.name, email: currentUser.email, balance: currentUser.balance });
-          await sb.from("transactions").insert({ account_no: currentUser.account_no, type: "transfer", note: "To " + to, amount });
+          await sb.from("transactions").insert({ account_no: currentUser.account_no, type: "transfer", note: `[${bank}] To ` + to, amount });
           saveCurrentAccount();
           enterApp();
         }
