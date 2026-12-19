@@ -112,6 +112,11 @@
       <span>Bank Transaction Management System</span>
     </div>
     <div class="mode-bar">
+      <select id="langSelect" onchange="setLanguage(this.value)" style="width:auto; margin:0; padding:6px 10px; font-size:0.8rem;">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी (Hindi)</option>
+        <option value="kn">ಕನ್ನಡ (Kannada)</option>
+      </select>
       <span class="muted">Backend:</span>
       <button id="modeC" class="pill active" onclick="setMode('c')">C Server (localhost:8080)</button>
       <button id="modeSupa" class="pill" onclick="setMode('supabase')">Supabase Cloud</button>
@@ -158,11 +163,11 @@
     <!-- APP SECTION -->
     <div id="appSection" class="hidden">
       <div class="tabs">
-        <button class="tab active" onclick="showTab('dashboard', this)">Dashboard</button>
-        <button class="tab" onclick="showTab('transact', this)">Deposit / Withdraw / Transfer</button>
-        <button class="tab" onclick="showTab('history', this)">Transactions</button>
-        <button class="tab" onclick="showTab('slip', this)">Balance Slip</button>
-        <button class="tab" onclick="showTab('security', this)">Security</button>
+        <button id="tabBtnDash" class="tab active" onclick="showTab('dashboard', this)">Dashboard</button>
+        <button id="tabBtnTransact" class="tab" onclick="showTab('transact', this)">Deposit / Withdraw / Transfer</button>
+        <button id="tabBtnHistory" class="tab" onclick="showTab('history', this)">Transactions</button>
+        <button id="tabBtnSlip" class="tab" onclick="showTab('slip', this)">Balance Slip</button>
+        <button id="tabBtnSecurity" class="tab" onclick="showTab('security', this)">Security</button>
         <button id="adminTabBtn" class="tab hidden" onclick="showTab('admin', this)">Admin Panel</button>
       </div>
 
@@ -170,30 +175,30 @@
       <div id="tab-dashboard" class="tab-panel">
         <div class="grid grid-3">
           <div class="card">
-            <div class="muted">Account Holder</div>
+            <div id="lblHolder" class="muted">Account Holder</div>
             <div id="dashName" class="stat-value" style="font-size:1.3rem;">—</div>
             <div id="dashAc" class="muted" style="margin-bottom:8px;">A/C: —</div>
             <div style="display:flex; gap:6px; align-items:center;">
               <input id="dashAcInput" type="text" placeholder="Enter Account No." style="margin:0; padding:6px 10px; font-size:0.85rem;" />
-              <button class="btn-primary btn-sm" onclick="setAccountNumber()">Set A/C</button>
+              <button id="btnSetAc" class="btn-primary btn-sm" onclick="setAccountNumber()">Set A/C</button>
             </div>
           </div>
           <div class="card">
             <div class="row-between">
-              <span class="muted">Available Balance</span>
-              <button class="btn-outline btn-sm" onclick="toggleBalance()">Show / Hide</button>
+              <span id="lblBalance" class="muted">Available Balance</span>
+              <button id="btnToggleBal" class="btn-outline btn-sm" onclick="toggleBalance()">Show / Hide</button>
             </div>
             <div id="dashBalance" class="stat-value">₹ ••••••</div>
             <span id="dashStatus" class="badge badge-ok">ACTIVE</span>
           </div>
           <div class="card">
-            <div class="muted">Daily Transfer Limit</div>
+            <div id="lblLimit" class="muted">Daily Transfer Limit</div>
             <div id="dashLimit" class="stat-value" style="font-size:1.3rem;">₹ 50,000</div>
             <div class="muted">Mode: <span id="dashModeLabel">C Server</span></div>
           </div>
         </div>
         <div class="card">
-          <h3>Recent Transactions</h3>
+          <h3 id="lblRecentTx">Recent Transactions</h3>
           <table>
             <thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Amount</th></tr></thead>
             <tbody id="recentTxBody"><tr><td colspan="4" class="muted">No transactions yet.</td></tr></tbody>
@@ -325,10 +330,51 @@
       localStorage.setItem("bank_active_ac", currentUser.account_no);
     }
 
+    const I18N = {
+      en: {
+        dash: "Dashboard", transact: "Deposit / Withdraw / Transfer", history: "Transactions",
+        slip: "Balance Slip", security: "Security", admin: "Admin Panel",
+        holder: "Account Holder", balance: "Available Balance", limit: "Daily Transfer Limit",
+        recent: "Recent Transactions", showHide: "Show / Hide", setAc: "Set A/C", logout: "Logout"
+      },
+      hi: {
+        dash: "डैशबोर्ड", transact: "जमा / निकासी / ट्रांसफर", history: "लेन-देन",
+        slip: "बैलेंस स्लिप", security: "सुरक्षा", admin: "एडमिन पैनल",
+        holder: "खाताधारक", balance: "उपलब्ध शेष राशि", limit: "दैनिक ट्रांसफर सीमा",
+        recent: "हाल के लेन-देन", showHide: "दिखाएँ / छिपाएँ", setAc: "खाता सेट करें", logout: "लॉग आउट"
+      },
+      kn: {
+        dash: "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್", transact: "ಠೇವಣಿ / ಹಿಂಪಡೆಯಿರಿ / ವರ್ಗಾವಣೆ", history: "ವಹಿವಾಟುಗಳು",
+        slip: "ಬ್ಯಾಲೆನ್ಸ್ ಸ್ಲಿಪ್", security: "ಭದ್ರತೆ", admin: "ಅಡ್ಮಿನ್ ಪ್ಯಾನೆಲ್",
+        holder: "ಖಾತೆದಾರರು", balance: "ಲಭ್ಯವಿರುವ ಬ್ಯಾಲೆನ್ಸ್", limit: "ದೈನಂದಿನ ವರ್ಗಾವಣೆ ಮಿತಿ",
+        recent: "ಇತ್ತೀಚಿನ ವಹಿವಾಟುಗಳು", showHide: "ತೋರಿಸು / ಮರೆಮಾಡು", setAc: "ಖಾತೆ ಹೊಂದಿಸಿ", logout: "ಲಾಗ್ ಔಟ್"
+      }
+    };
+
+    function setLanguage(lang) {
+      const t = I18N[lang] || I18N.en;
+      localStorage.setItem("bank_lang", lang);
+      document.getElementById("langSelect").value = lang;
+      document.getElementById("tabBtnDash").textContent = t.dash;
+      document.getElementById("tabBtnTransact").textContent = t.transact;
+      document.getElementById("tabBtnHistory").textContent = t.history;
+      document.getElementById("tabBtnSlip").textContent = t.slip;
+      document.getElementById("tabBtnSecurity").textContent = t.security;
+      document.getElementById("adminTabBtn").textContent = t.admin;
+      document.getElementById("lblHolder").textContent = t.holder;
+      document.getElementById("lblBalance").textContent = t.balance;
+      document.getElementById("lblLimit").textContent = t.limit;
+      document.getElementById("lblRecentTx").textContent = t.recent;
+      document.getElementById("btnToggleBal").textContent = t.showHide;
+      document.getElementById("btnSetAc").textContent = t.setAc;
+      document.getElementById("logoutBtn").textContent = t.logout;
+    }
+
     document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("modeC").classList.toggle("active", mode === "c");
       document.getElementById("modeSupa").classList.toggle("active", mode === "supabase");
       document.getElementById("dashModeLabel").textContent = mode === "c" ? "C Server" : "Supabase Cloud";
+      setLanguage(localStorage.getItem("bank_lang") || "en");
     });
     let token = localStorage.getItem("bank_token") || "";
     let currentUser = null;
