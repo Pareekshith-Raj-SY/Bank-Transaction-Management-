@@ -170,6 +170,7 @@
         <button id="tabBtnSlip" class="tab" onclick="showTab('slip', this)">Balance Slip</button>
         <button id="tabBtnInterest" class="tab" onclick="showTab('interest', this)">Interest Calculator</button>
         <button id="tabBtnSecurity" class="tab" onclick="showTab('security', this)">Security</button>
+        <button id="tabBtnDS" class="tab" onclick="showTab('ds', this); loadDSOverview();">DS & Graph</button>
         <button id="adminTabBtn" class="tab hidden" onclick="showTab('admin', this)">Admin Panel</button>
       </div>
 
@@ -351,6 +352,73 @@
       </div>
 
       <!-- ADMIN -->
+      <!-- DATA STRUCTURES & GRAPH -->
+      <div id="tab-ds" class="tab-panel hidden">
+        <div class="grid grid-3" style="margin-bottom:16px;">
+          <div class="card">
+            <div class="muted">Linked List Transactions</div>
+            <div id="dsLLCount" class="stat">0</div>
+            <div id="dsLLSub" class="muted" style="font-size:0.85rem;">Head &rarr; Tail | O(n)</div>
+          </div>
+          <div class="card">
+            <div class="muted">Stack (LIFO)</div>
+            <div id="dsStackCount" class="stat">0</div>
+            <div id="dsStackSub" class="muted" style="font-size:0.85rem;">PUSH / POP at Top | O(1)</div>
+          </div>
+          <div class="card">
+            <div class="muted">Queue (FIFO)</div>
+            <div id="dsQueueCount" class="stat">0</div>
+            <div id="dsQueueSub" class="muted" style="font-size:0.85rem;">ENQUEUE / DEQUEUE | O(1)</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px; background:#0b1120; color:#e2e8f0; border-color:#1e293b;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="algoBfsBtn" class="btn-primary btn-sm" onclick="selectAlgo('bfs')">BFS (Level-Order) &bull; O(V+E)</button>
+              <button id="algoDfsBtn" class="btn-outline btn-sm" style="color:#cbd5e1; border-color:#334155;" onclick="selectAlgo('dfs')">DFS (Depth-First) &bull; O(V+E)</button>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <label style="font-size:0.82rem; color:#94a3b8;">Source User:</label>
+              <select id="dsSourceUser" onchange="runGraphTraversal(currentAlgo)" style="width:auto; min-width:170px; background:#0f172a; color:#f8fafc; border-color:#334155; padding:6px 10px; margin:0;"></select>
+              <button class="btn-success btn-sm" onclick="animateTraversal()">Animate</button>
+              <button class="btn-outline btn-sm" style="color:#cbd5e1; border-color:#334155;" onclick="loadDSOverview()">Refresh</button>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; font-size:0.8rem;">
+            <div style="display:flex; gap:14px; flex-wrap:wrap;">
+              <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#06b6d4;margin-right:5px;"></span>Source</span>
+              <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#f59e0b;margin-right:5px;"></span>Current</span>
+              <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#8b5cf6;margin-right:5px;"></span>Frontier</span>
+              <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#10b981;margin-right:5px;"></span>Visited</span>
+            </div>
+            <div id="dsGraphStats" style="color:#94a3b8;">Nodes: 0 | Edges: 0</div>
+          </div>
+
+          <div id="dsTraversalOut" style="margin-bottom:10px; font-size:0.88rem; color:#38bdf8; font-weight:600;">Select BFS or DFS to traverse connected accounts.</div>
+          <svg id="dsGraphSvg" viewBox="0 0 700 320" style="width:100%; height:320px; background:radial-gradient(circle at center, #0f172a 0%, #020617 100%); border:1px solid #1e293b; border-radius:10px;"></svg>
+        </div>
+
+        <div class="grid grid-3">
+          <div class="card">
+            <h3 style="margin-top:0;">Linked List (Head &rarr; Tail)</h3>
+            <p class="muted" style="font-size:0.8rem; margin-top:-6px;">Stores every transaction sequentially via <code>next</code> pointers. New transactions append at tail.</p>
+            <div id="dsLLView" style="max-height:240px; overflow:auto; font-size:0.85rem;"></div>
+          </div>
+          <div class="card">
+            <h3 style="margin-top:0;">Stack (LIFO - Top First)</h3>
+            <p class="muted" style="font-size:0.8rem; margin-top:-6px;">Audit trail &amp; login activity: latest action is <code>PUSH</code>ed to <code>TOP</code> and <code>POP</code>ped first.</p>
+            <div id="dsStackView" style="max-height:240px; overflow:auto; font-size:0.85rem;"></div>
+          </div>
+          <div class="card">
+            <h3 style="margin-top:0;">Queue (FIFO - Front First)</h3>
+            <p class="muted" style="font-size:0.8rem; margin-top:-6px;">Scheduled payments &amp; notifications: <code>ENQUEUE</code>d at <code>REAR</code>, <code>DEQUEUE</code>d at <code>FRONT</code>.</p>
+            <div id="dsQueueView" style="max-height:240px; overflow:auto; font-size:0.85rem;"></div>
+          </div>
+        </div>
+      </div>
+
       <div id="tab-admin" class="tab-panel hidden">
         <div class="card">
           <h3>Admin — All Users</h3>
@@ -871,6 +939,226 @@
       a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
       a.download = "bank_statement.csv";
       a.click();
+    }
+
+    let lastDSData = null;
+    async function loadDSOverview() {
+      try {
+        if (mode === "c") {
+          const data = await cPost("/api/ds_overview", {});
+          lastDSData = data;
+          renderDSOverview(data);
+        } else {
+          // Fallback for Supabase/demo mode using loaded transactions
+          const txns = Array.isArray(window.lastTxns) ? window.lastTxns : [];
+          const uid = currentUser?.id || 1;
+          const fallback = {
+            counts: {
+              linked_list_txns: txns.length, user_txns: txns.length,
+              stack_audit: txns.length, stack_logins: 1,
+              queue_sched: 0, queue_notifs: 1,
+              graph_nodes: 2, graph_edges: txns.some(t => String(t.type).includes("transfer")) ? 1 : 0
+            },
+            linked_list: txns.slice(0, 15),
+            stack: txns.slice(0, 10).map((t, i) => ({ id: t.id || i + 1, action: String(t.type || "TXN").toUpperCase() })),
+            queue: [{ kind: "notif", id: 1 }],
+            graph: {
+              nodes: [
+                { uid, acct: currentUser?.acct || "MYBK001", name: currentUser?.name || "You" },
+                { uid: uid + 1, acct: "MYBK002", name: "Beneficiary" }
+              ],
+              edges: txns.some(t => String(t.type).includes("transfer")) ? [{ from: uid, to: uid + 1, amount: 500, count: 1 }] : [],
+              bfs: [uid, uid + 1],
+              dfs: [uid, uid + 1]
+            }
+          };
+          lastDSData = fallback;
+          renderDSOverview(fallback);
+        }
+      } catch (e) {
+        document.getElementById("dsTraversalOut").textContent = "Error loading DS & Graph: " + e.message;
+      }
+    }
+
+    function renderDSOverview(d) {
+      const c = d.counts || {};
+      document.getElementById("dsLLCount").textContent = c.linked_list_txns ?? 0;
+      document.getElementById("dsLLSub").textContent = "User Txns: " + (c.user_txns ?? 0);
+      document.getElementById("dsStackCount").textContent = (c.stack_audit ?? 0) + (c.stack_logins ?? 0);
+      document.getElementById("dsStackSub").textContent = `Audit: ${c.stack_audit ?? 0} | Logins: ${c.stack_logins ?? 0}`;
+      document.getElementById("dsQueueCount").textContent = (c.queue_sched ?? 0) + (c.queue_notifs ?? 0);
+      document.getElementById("dsQueueSub").textContent = `Sched: ${c.queue_sched ?? 0} | Notifs: ${c.queue_notifs ?? 0}`;
+
+      const g = d.graph || { nodes: [], edges: [], bfs: [], dfs: [] };
+      document.getElementById("dsGraphStats").textContent = `Nodes: ${g.nodes.length} | Edges: ${g.edges.length}`;
+
+      document.getElementById("dsLLView").innerHTML = (d.linked_list && d.linked_list.length)
+        ? d.linked_list.map(t => `<div style="padding:6px; border-bottom:1px solid var(--border);"><b>#${t.id}</b> ${t.type} &mdash; &#8377;${Number(t.amount).toFixed(2)} <span class="muted">(Bal: &#8377;${Number(t.balance_after ?? 0).toFixed(2)})</span></div>`).join("") + `<div class="muted" style="padding:6px;">&rarr; NULL</div>`
+        : `<div class="muted">No transactions in Linked List.</div>`;
+
+      document.getElementById("dsStackView").innerHTML = (d.stack && d.stack.length)
+        ? `<div class="muted" style="padding:4px 6px;">TOP &darr;</div>` + d.stack.map(s => `<div style="padding:6px; border-bottom:1px solid var(--border);"><b>#${s.id}</b> ${s.action}</div>`).join("")
+        : `<div class="muted">Stack is empty.</div>`;
+
+      document.getElementById("dsQueueView").innerHTML = (d.queue && d.queue.length)
+        ? `<div class="muted" style="padding:4px 6px;">FRONT &rarr;</div>` + d.queue.map(q => `<div style="padding:6px; border-bottom:1px solid var(--border);"><b>[${q.kind}]</b> #${q.id} ${q.to ? "to " + q.to + " (&#8377;" + Number(q.amount).toFixed(2) + ")" : ""}</div>`).join("") + `<div class="muted" style="padding:4px 6px;">&larr; REAR</div>`
+        : `<div class="muted">Queue is empty.</div>`;
+
+      const sel = document.getElementById("dsSourceUser");
+      if (sel) {
+        const prev = sel.value;
+        sel.innerHTML = (g.nodes || []).map(n => `<option value="${n.uid}">${n.name} (${n.acct})</option>`).join("");
+        if (prev && (g.nodes || []).some(n => String(n.uid) === String(prev))) sel.value = prev;
+      }
+      runGraphTraversal(currentAlgo);
+    }
+
+    let currentAlgo = "bfs";
+    let animTimer = null;
+
+    function selectAlgo(algo) {
+      currentAlgo = algo;
+      const bfsBtn = document.getElementById("algoBfsBtn");
+      const dfsBtn = document.getElementById("algoDfsBtn");
+      if (bfsBtn && dfsBtn) {
+        bfsBtn.className = algo === "bfs" ? "btn-primary btn-sm" : "btn-outline btn-sm";
+        dfsBtn.className = algo === "dfs" ? "btn-primary btn-sm" : "btn-outline btn-sm";
+        bfsBtn.style.color = algo === "bfs" ? "#fff" : "#cbd5e1";
+        dfsBtn.style.color = algo === "dfs" ? "#fff" : "#cbd5e1";
+      }
+      runGraphTraversal(algo);
+    }
+
+    function computeTraversal(g, startUid, algo) {
+      const adj = {};
+      (g.nodes || []).forEach(n => { adj[n.uid] = []; });
+      (g.edges || []).forEach(e => {
+        if (!adj[e.from]) adj[e.from] = [];
+        if (!adj[e.to]) adj[e.to] = [];
+        adj[e.from].push(e.to);
+        adj[e.to].push(e.from); // undirected connection view for reachability
+      });
+      const visited = new Set(), order = [], steps = [];
+      if (algo === "bfs") {
+        const q = [startUid];
+        visited.add(startUid);
+        while (q.length) {
+          const cur = q.shift();
+          order.push(cur);
+          for (const nb of (adj[cur] || [])) {
+            if (!visited.has(nb)) { visited.add(nb); q.push(nb); }
+          }
+          steps.push({ current: cur, frontier: [...q], visited: [...order] });
+        }
+      } else {
+        const st = [startUid];
+        while (st.length) {
+          const cur = st.pop();
+          if (visited.has(cur)) continue;
+          visited.add(cur);
+          order.push(cur);
+          for (const nb of (adj[cur] || []).slice().reverse()) {
+            if (!visited.has(nb)) st.push(nb);
+          }
+          steps.push({ current: cur, frontier: [...st], visited: [...order] });
+        }
+      }
+      return { order, steps };
+    }
+
+    function initialsOf(name) {
+      const parts = String(name || "U").trim().split(/\s+/);
+      return ((parts[0]?.[0] || "") + (parts[1]?.[0] || parts[0]?.[1] || "")).toUpperCase();
+    }
+
+    function drawGraphSvg(g, state) {
+      const svg = document.getElementById("dsGraphSvg");
+      const nodes = g.nodes || [];
+      const edges = g.edges || [];
+      if (!nodes.length) {
+        svg.innerHTML = `<text x="350" y="160" text-anchor="middle" fill="#64748b" font-size="14">No account nodes found.</text>`;
+        return;
+      }
+      const cx = 350, cy = 160, rx = Math.min(240, 110 + nodes.length * 16), ry = Math.min(115, 70 + nodes.length * 8);
+      const pos = {};
+      nodes.forEach((n, i) => {
+        const ang = (2 * Math.PI * i) / nodes.length - Math.PI / 2;
+        pos[n.uid] = { x: cx + rx * Math.cos(ang), y: cy + ry * Math.sin(ang), ...n };
+      });
+      const src = state?.source;
+      const cur = state?.current;
+      const frontier = new Set(state?.frontier || []);
+      const visited = new Set(state?.visited || []);
+
+      let html = `<defs>
+        <filter id="glow"><feGaussianBlur stdDeviation="3.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <marker id="arrow" markerWidth="8" markerHeight="8" refX="26" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#38bdf8"/></marker>
+      </defs>`;
+
+      edges.forEach(e => {
+        const a = pos[e.from], b = pos[e.to];
+        if (!a || !b) return;
+        const active = visited.has(e.from) && (visited.has(e.to) || frontier.has(e.to) || cur === e.to);
+        const stroke = active ? "#10b981" : "#334155";
+        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        html += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${stroke}" stroke-width="${active ? 2.5 : 1.5}" marker-end="url(#arrow)" opacity="${active ? 0.95 : 0.6}"/>`;
+        html += `<circle cx="${mx}" cy="${my}" r="11" fill="#0f172a" stroke="${stroke}" stroke-width="1.5"/>`;
+        html += `<text x="${mx}" y="${my + 4}" text-anchor="middle" fill="#f8fafc" font-size="10" font-weight="700">${e.count || 1}</text>`;
+      });
+
+      nodes.forEach(n => {
+        const p = pos[n.uid];
+        let fill = "#1e293b", ring = "#475569";
+        if (n.uid === cur) { fill = "#d97706"; ring = "#fbbf24"; }
+        else if (n.uid === src) { fill = "#0891b2"; ring = "#22d3ee"; }
+        else if (frontier.has(n.uid)) { fill = "#6d28d9"; ring = "#a78bfa"; }
+        else if (visited.has(n.uid)) { fill = "#059669"; ring = "#34d399"; }
+
+        html += `<circle cx="${p.x}" cy="${p.y}" r="22" fill="${fill}" stroke="${ring}" stroke-width="2.5" filter="url(#glow)"/>`;
+        html += `<text x="${p.x}" y="${p.y + 4}" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">${initialsOf(n.name)}</text>`;
+        html += `<text x="${p.x}" y="${p.y + 36}" text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="600">${n.name}</text>`;
+      });
+      svg.innerHTML = html;
+    }
+
+    function runGraphTraversal(type) {
+      if (animTimer) { clearInterval(animTimer); animTimer = null; }
+      if (!lastDSData || !lastDSData.graph) return;
+      const g = lastDSData.graph;
+      const sel = document.getElementById("dsSourceUser");
+      const startUid = sel && sel.value ? Number(sel.value) : (g.nodes[0]?.uid || 1);
+      const { order } = computeTraversal(g, startUid, type);
+      const nameMap = {};
+      (g.nodes || []).forEach(n => { nameMap[n.uid] = `${n.name} (${initialsOf(n.name)})`; });
+      document.getElementById("dsTraversalOut").textContent =
+        `${type.toUpperCase()} Traversal (${order.length} connected): ` +
+        (order.length ? order.map(id => nameMap[id] || ("#" + id)).join(" → ") : "No connected nodes");
+      drawGraphSvg(g, { source: startUid, visited: order });
+    }
+
+    function animateTraversal() {
+      if (animTimer) { clearInterval(animTimer); animTimer = null; }
+      if (!lastDSData || !lastDSData.graph) return;
+      const g = lastDSData.graph;
+      const sel = document.getElementById("dsSourceUser");
+      const startUid = sel && sel.value ? Number(sel.value) : (g.nodes[0]?.uid || 1);
+      const { order, steps } = computeTraversal(g, startUid, currentAlgo);
+      if (!steps.length) return;
+      let i = 0;
+      const nameMap = {};
+      (g.nodes || []).forEach(n => { nameMap[n.uid] = n.name; });
+      drawGraphSvg(g, { source: startUid, ...steps[0] });
+      animTimer = setInterval(() => {
+        i++;
+        if (i >= steps.length) {
+          clearInterval(animTimer); animTimer = null;
+          drawGraphSvg(g, { source: startUid, visited: order });
+          return;
+        }
+        drawGraphSvg(g, { source: startUid, ...steps[i] });
+        document.getElementById("dsTraversalOut").textContent =
+          `${currentAlgo.toUpperCase()} Step ${i + 1}/${steps.length}: Visiting ${nameMap[steps[i].current] || steps[i].current}`;
+      }, 700);
     }
 
     function showTab(name, btn) {

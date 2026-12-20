@@ -634,6 +634,155 @@ static void h_admin_stats(void) {
     jstart(); kv_i("users", nu); kv_i("transactions", nt); kv_i("flagged", nf); kv_i("frozen", fr); kv_d("total_balance", tb); jend();
 }
 
+/* ---------- Data Structures & Graph Traversal (/api/ds_overview) ---------- */
+static GNode *graph_find(GNode *g, int uid) {
+    for (; g; g = g->next) if (g->uid == uid) return g;
+    return NULL;
+}
+static void graph_add_edge(GNode *g, int from_uid, int to_uid, double amount) {
+    GNode *src = graph_find(g, from_uid);
+    if (!src || from_uid == to_uid) return;
+    for (GEdge *e = src->adj; e; e = e->next) {
+        if (e->to_uid == to_uid) { e->total_amount += amount; e->txn_count++; return; }
+    }
+    GEdge *e = calloc(1, sizeof *e);
+    e->to_uid = to_uid; e->total_amount = amount; e->txn_count = 1;
+    e->next = src->adj; src->adj = e;
+}
+static void h_ds_overview(void) {
+    User *u = need_auth(); if (!u) return;
+    int ll_total = 0, ll_user = 0, st_audit = 0, st_login = 0, q_sched = 0, q_notif = 0;
+    for (Txn *t = txns_h; t; t = t->next) { ll_total++; if (t->uid == u->id) ll_user++; }
+    for (Audit *a = audit_h; a; a = a->next) if (u->is_admin || a->uid == u->id) st_audit++;
+    for (Login *l = login_h; l; l = l->next) if (u->is_admin || l->uid == u->id) st_login++;
+    for (Sched *s = q_h; s; s = s->next) if (u->is_admin || s->uid == u->id) q_sched++;
+    for (Notif *n = nq_h; n; n = n->next) if (u->is_admin || n->uid == u->id) q_notif++;
+
+    /* Build account graph from Users + Txns (and Beneficiaries) */
+    GNode *g_head = NULL, *g_tail = NULL; int g_nodes = 0, g_edges = 0;
+    for (User *p = users_h; p; p = p->next) {
+        GNode *gn = calloc(1, sizeof *gn);
+        gn->uid = p->id; scpy(gn->acct, sizeof gn->acct, p->acct); scpy(gn->name, sizeof gn->name, p->name);
+        if (g_tail) g_tail->next = gn; else g_head = gn;
+        g_tail = gn; g_nodes++;
+    }
+    for (Txn *t = txns_h; t; t = t->next) {
+        if (t->other_uid > 0 && t->uid != t->other_uid) {
+            if (!strcmp(t->type, "transfer_out") || !strcmp(t->type, "transfer"))
+                graph_add_edge(g_head, t->uid, t->other_uid, t->amount);
+            else if (!strcmp(t->type, "transfer_in"))
+                graph_add_edge(g_head, t->other_uid, t->uid, t->amount);
+        }
+    }
+    for (GNode *gn = g_head; gn; gn = gn->next) for (GEdge *e = gn->adj; e; e = e->next) g_edges++;
+
+    /* BFS & DFS from current user */
+    int max_id = C.uid + 4;
+    int *vis_bfs = calloc((size_t)max_id, sizeof(int));
+    int *bfs_q = calloc((size_t)max_id, sizeof(int));
+    int *bfs_ord = calloc((size_t)max_id, sizeof(int));
+    int qf = 0, qr = 0, bfs_n = 0;
+    if (u->id < max_id) { vis_bfs[u->id] = 1; bfs_q[qr++] = u->id; }
+    while (qf < qr) {
+        int cur = bfs_q[qf++];
+        bfs_ord[bfs_n++] = cur;
+        GNode *gn = graph_find(g_head, cur);
+        if (gn) for (GEdge *e = gn->adj; e; e = e->next) {
+            if (e->to_uid < max_id && !vis_bfs[e->to_uid]) {
+                vis_bfs[e->to_uid] = 1; bfs_q[qr++] = e->to_uid;
+            }
+        }
+    }
+
+    int *vis_dfs = calloc((size_t)max_id, sizeof(int));
+    int *dfs_st = calloc((size_t)max_id, sizeof(int));
+    int *dfs_ord = calloc((size_t)max_id, sizeof(int));
+    int top = 0, dfs_n = 0;
+    if (u->id < max_id) dfs_st[top++] = u->id;
+    while (top > 0) {
+        int cur = dfs_st[--top];
+        if (cur >= max_id || vis_dfs[cur]) continue;
+        vis_dfs[cur] = 1; dfs_ord[dfs_n++] = cur;
+        GNode *gn = graph_find(g_head, cur);
+        if (gn) for (GEdge *e = gn->adj; e; e = e->next) {
+            if (e->to_uid < max_id && !vis_dfs[e->to_uid]) dfs_st[top++] = e->to_uid;
+        }
+    }
+
+    sb_add(&out, "{\"counts\":{\"linked_list_txns\":%d,\"user_txns\":%d,\"stack_audit\":%d,\"stack_logins\":%d,\"queue_sched\":%d,\"queue_notifs\":%d,\"graph_nodes\":%d,\"graph_edges\":%d},",
+           ll_total, ll_user, st_audit, st_login, q_sched, q_notif, g_nodes, g_edges);
+
+    /* Linked List sample (latest 15 for user) */
+    sb_add(&out, "\"linked_list\":[");
+    int first = 1, cnt = 0;
+    for (Txn *t = txns_h; t && cnt < 20; t = t->next) {
+        if (!u->is_admin && t->uid != u->id) continue;
+        if (!first) sb_add(&out, ",");
+        first = 0; cnt++;
+        sb_add(&out, "{\"id\":%d,\"type\":\"%s\",\"amount\":%.2f,\"balance_after\":%.2f,\"ts\":%ld}",
+               t->id, t->type, t->amount, t->balance_after, (long)t->ts);
+    }
+
+    /* Stack (LIFO) - Audit trail top 15 */
+    sb_add(&out, "],\"stack\":[");
+    first = 1; cnt = 0;
+    for (Audit *a = audit_h; a && cnt < 15; a = a->next) {
+        if (!u->is_admin && a->uid != u->id) continue;
+        if (!first) sb_add(&out, ",");
+        first = 0; cnt++;
+        sb_add(&out, "{\"id\":%d,\"action\":\"%s\",\"ts\":%ld}", a->id, a->action, (long)a->ts);
+    }
+
+    /* Queue (FIFO) - Scheduled payments + Notifications */
+    sb_add(&out, "],\"queue\":[");
+    first = 1; cnt = 0;
+    for (Sched *s = q_h; s && cnt < 15; s = s->next) {
+        if (!u->is_admin && s->uid != u->id) continue;
+        if (!first) sb_add(&out, ",");
+        first = 0; cnt++;
+        sb_add(&out, "{\"kind\":\"sched\",\"id\":%d,\"to\":\"%s\",\"amount\":%.2f,\"due\":%ld}",
+               s->id, s->to, s->amount, (long)s->due);
+    }
+    for (Notif *n = nq_h; n && cnt < 15; n = n->next) {
+        if (!u->is_admin && n->uid != u->id) continue;
+        if (!first) sb_add(&out, ",");
+        first = 0; cnt++;
+        sb_add(&out, "{\"kind\":\"notif\",\"id\":%d,\"ts\":%ld}", n->id, (long)n->ts);
+    }
+
+    /* Graph nodes, edges, BFS, DFS */
+    sb_add(&out, "],\"graph\":{\"nodes\":[");
+    first = 1;
+    for (GNode *gn = g_head; gn; gn = gn->next) {
+        if (!first) sb_add(&out, ",");
+        first = 0;
+        sb_add(&out, "{\"uid\":%d,\"acct\":\"%s\",\"name\":\"%s\"}", gn->uid, gn->acct, gn->name);
+    }
+    sb_add(&out, "],\"edges\":[");
+    first = 1;
+    for (GNode *gn = g_head; gn; gn = gn->next) {
+        for (GEdge *e = gn->adj; e; e = e->next) {
+            if (!first) sb_add(&out, ",");
+            first = 0;
+            sb_add(&out, "{\"from\":%d,\"to\":%d,\"amount\":%.2f,\"count\":%d}",
+                   gn->uid, e->to_uid, e->total_amount, e->txn_count);
+        }
+    }
+    sb_add(&out, "],\"bfs\":[");
+    for (int i = 0; i < bfs_n; i++) sb_add(&out, "%s%d", i ? "," : "", bfs_ord[i]);
+    sb_add(&out, "],\"dfs\":[");
+    for (int i = 0; i < dfs_n; i++) sb_add(&out, "%s%d", i ? "," : "", dfs_ord[i]);
+    sb_add(&out, "]}}");
+
+    free(vis_bfs); free(bfs_q); free(bfs_ord);
+    free(vis_dfs); free(dfs_st); free(dfs_ord);
+    while (g_head) {
+        GNode *nx = g_head->next;
+        while (g_head->adj) { GEdge *ex = g_head->adj->next; free(g_head->adj); g_head->adj = ex; }
+        free(g_head); g_head = nx;
+    }
+}
+
 /* ---------- persistence ---------- */
 static void save_all(void) {
     FILE *f = fopen(DATA_FILE, "wb"); if (!f) return;
@@ -693,7 +842,8 @@ static Route routes[] = {
     {"/api/notifs", h_notifs}, {"/api/notifs_clear", h_notifs_clear},
     {"/api/set_limit", h_set_limit}, {"/api/change_pin", h_change_pin}, {"/api/freeze", h_freeze}, {"/api/logins", h_logins},
     {"/api/admin/users", h_admin_users}, {"/api/admin/txns", h_admin_txns}, {"/api/admin/audit", h_admin_audit},
-    {"/api/admin/freeze", h_admin_freeze}, {"/api/admin/stats", h_admin_stats}};
+    {"/api/admin/freeze", h_admin_freeze}, {"/api/admin/stats", h_admin_stats},
+    {"/api/ds_overview", h_ds_overview}};
 
 static void send_all(int c, const char *b, size_t n) { while (n) { ssize_t w = send(c, b, n, 0); if (w <= 0) return; b += w; n -= w; } }
 static void handle(int c) {

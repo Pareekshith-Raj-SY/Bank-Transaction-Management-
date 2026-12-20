@@ -32,6 +32,9 @@ typedef struct Notif   { int id, uid; char msg[140]; time_t ts; struct Notif *ne
 typedef struct Audit   { int id, uid; char action[32], detail[100]; time_t ts; struct Audit *next; } Audit;
 typedef struct Login   { int uid; char ip[20], device[64]; int ok; time_t ts; struct Login *next; } Login;
 typedef struct TNode   { Txn *t; struct TNode *next; } TNode;
+/* graph (adjacency list) for account connections & traversal */
+typedef struct GEdge   { int to_uid; double total_amount; int txn_count; struct GEdge *next; } GEdge;
+typedef struct GNode   { int uid; char acct[16], name[48]; GEdge *adj; struct GNode *next; } GNode;
 typedef struct Counters { int uid, tid, bid, gid, fid, sid, qid, nid, aid; } Counters;
 
 /* ---- Queue (FIFO) : insert at tail, remove from head ---- */
