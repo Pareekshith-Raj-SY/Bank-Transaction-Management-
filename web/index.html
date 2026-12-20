@@ -127,7 +127,21 @@
   <div class="container">
     <!-- AUTH SECTION -->
     <div id="authSection" class="grid grid-2" style="margin-top: 24px;">
-      <div class="card">
+      <div id="registerCard" class="card" style="max-width:460px; margin:0 auto;">
+        <h2>Create Account</h2>
+        <label>Full Name</label>
+        <input id="regName" type="text" placeholder="Pareekshith Raj" />
+        <label>Email</label>
+        <input id="regEmail" type="email" placeholder="name@example.com" />
+        <label>Password</label>
+        <input id="regPass" type="password" placeholder="Min 6 characters" />
+        <label>4-Digit Transaction PIN</label>
+        <input id="regPin" type="password" maxlength="4" value="1234" />
+        <button class="btn-success" style="width:100%" onclick="handleRegister()">Create Account</button>
+        <button class="btn-outline btn-sm" style="width:100%; margin-top:10px;" onclick="showAuthCard('login')">Already have an account? Sign In</button>
+      </div>
+
+      <div id="signInCard" class="card hidden" style="max-width:460px; margin:0 auto;">
         <h2>Sign In</h2>
         <p class="muted" style="margin-bottom: 12px;">
           Demo C-server accounts: <code>demo@bank.com / demo123</code>, <code>admin@bank.com / admin123</code> (PIN: <code>1234</code>)
@@ -143,21 +157,8 @@
           <input id="loginOtp" type="text" placeholder="Enter 6-digit OTP" />
         </div>
         <button class="btn-primary" style="width:100%" onclick="handleLogin()">Sign In</button>
-        <button class="btn-success" style="width:100%; margin-top:8px;" onclick="biometricLogin()">Sign In with Biometric (Fingerprint / Face ID)</button>
         <button class="btn-outline btn-sm" style="width:100%; margin-top:8px;" onclick="handleForgotPassword()">Forgot Password?</button>
-      </div>
-
-      <div class="card">
-        <h2>Create Account</h2>
-        <label>Full Name</label>
-        <input id="regName" type="text" placeholder="Pareekshith Raj" />
-        <label>Email</label>
-        <input id="regEmail" type="email" placeholder="name@example.com" />
-        <label>Password</label>
-        <input id="regPass" type="password" placeholder="Min 6 characters" />
-        <label>4-Digit Transaction PIN</label>
-        <input id="regPin" type="password" maxlength="4" value="1234" />
-        <button class="btn-success" style="width:100%" onclick="handleRegister()">Register</button>
+        <button class="btn-outline btn-sm" style="width:100%; margin-top:8px;" onclick="showAuthCard('register')">Don't have an account? Create Account</button>
       </div>
     </div>
 
@@ -1160,6 +1161,18 @@
         }
         drawDSSvg(currentDS, i);
       }, 650);
+    }
+
+    function showAuthCard(which) {
+      const reg = document.getElementById("registerCard");
+      const sig = document.getElementById("signInCard");
+      if (which === "login") {
+        reg.classList.add("hidden");
+        sig.classList.remove("hidden");
+      } else {
+        sig.classList.add("hidden");
+        reg.classList.remove("hidden");
+      }
     }
 
     function showTab(name, btn) {
