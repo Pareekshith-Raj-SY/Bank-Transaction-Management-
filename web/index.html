@@ -566,6 +566,12 @@
           if (localUser) {
             currentUser = { ...localUser };
             transactions = JSON.parse(localStorage.getItem("bank_txns_" + localUser.email) || "[]");
+            try {
+              await sb.from("accounts").upsert({
+                account_no: localUser.account_no, name: localUser.name, email: localUser.email,
+                balance: localUser.balance ?? 10000, daily_limit: localUser.daily_limit ?? 50000, frozen: !!localUser.frozen
+              });
+            } catch (_) {}
             enterApp();
             toast("Signed in!");
             return;
