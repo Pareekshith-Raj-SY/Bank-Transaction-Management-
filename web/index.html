@@ -1072,6 +1072,38 @@
       }
 
       const n = items.length;
+      if (ds === "stack") {
+        const h = Math.max(260, n * 68 + 60);
+        svg.setAttribute("viewBox", `0 0 820 ${h}`);
+        svg.style.height = Math.min(420, h) + "px";
+        const cx = 410, startY = 50, vSpace = 68;
+        let html = `<defs>
+          <filter id="glow"><feGaussianBlur stdDeviation="3.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <marker id="arrow" markerWidth="8" markerHeight="8" refX="26" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#38bdf8"/></marker>
+        </defs>`;
+        for (let i = 0; i < n - 1; i++) {
+          const y1 = startY + i * vSpace, y2 = startY + (i + 1) * vSpace;
+          const active = activeIdx === i;
+          html += `<line x1="${cx}" y1="${y1}" x2="${cx}" y2="${y2}" stroke="${active ? "#f59e0b" : "#38bdf8"}" stroke-width="${active ? 2.5 : 1.8}" marker-end="url(#arrow)" opacity="0.85"/>`;
+        }
+        items.forEach((it, i) => {
+          const y = startY + i * vSpace;
+          let fill = "#6d28d9", ring = "#a78bfa";
+          if (i === activeIdx) { fill = "#d97706"; ring = "#fbbf24"; }
+          else if (i === 0) { fill = "#0891b2"; ring = "#22d3ee"; }
+          else if (i === n - 1) { fill = "#059669"; ring = "#34d399"; }
+          const role = i === 0 ? "TOP" : (i === n - 1 ? "BASE" : "");
+          if (role) html += `<text x="${cx - 42}" y="${y + 4}" text-anchor="end" fill="${ring}" font-size="11" font-weight="700">${role}</text>`;
+          html += `<circle cx="${cx}" cy="${y}" r="22" fill="${fill}" stroke="${ring}" stroke-width="2.5" filter="url(#glow)"/>`;
+          html += `<text x="${cx}" y="${y + 4}" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700">${it.tag}</text>`;
+          html += `<text x="${cx + 36}" y="${y + 4}" text-anchor="start" fill="#cbd5e1" font-size="11" font-weight="600">${it.label} (${it.sub})</text>`;
+        });
+        svg.innerHTML = html;
+        return;
+      }
+
+      svg.setAttribute("viewBox", "0 0 820 260");
+      svg.style.height = "260px";
       const spacing = n > 1 ? Math.min(135, Math.max(112, 640 / (n - 1))) : 130;
       const startX = 410 - ((n - 1) * spacing) / 2;
       const y = 130;
