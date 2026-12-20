@@ -942,40 +942,47 @@
 
     let lastDSData = null;
     async function loadDSOverview() {
+      const buildFromTxns = () => {
+        const txns = Array.isArray(transactions) ? transactions : [];
+        return {
+          counts: {
+            linked_list_txns: txns.length, user_txns: txns.length,
+            stack_audit: txns.length, stack_logins: 1,
+            queue_sched: txns.filter(t => String(t.type || "").includes("transfer")).length,
+            queue_notifs: txns.length
+          },
+          linked_list: txns.slice(0, 15).map((t, i) => ({
+            id: t.id || (i + 1),
+            type: t.type || "txn",
+            amount: Number(t.amount || 0),
+            balance_after: Number(t.balance_after ?? t.balance ?? 0)
+          })),
+          stack: txns.slice(0, 15).map((t, i) => ({
+            id: t.id || (i + 1),
+            action: `${String(t.type || "TXN").toUpperCase()} ₹${Number(t.amount || 0).toFixed(0)}`
+          })),
+          queue: txns.slice(0, 15).map((t, i) => ({
+            kind: String(t.type || "").includes("transfer") ? "transfer" : "notif",
+            id: t.id || (i + 1),
+            amount: Number(t.amount || 0)
+          }))
+        };
+      };
+
       try {
         if (mode === "c") {
           const data = await cPost("/api/ds_overview", {});
           lastDSData = data;
           renderDSOverview(data);
         } else {
-          // Fallback for Supabase/demo mode using loaded transactions
-          const txns = Array.isArray(window.lastTxns) ? window.lastTxns : [];
-          const uid = currentUser?.id || 1;
-          const fallback = {
-            counts: {
-              linked_list_txns: txns.length, user_txns: txns.length,
-              stack_audit: txns.length, stack_logins: 1,
-              queue_sched: 0, queue_notifs: 1,
-              graph_nodes: 2, graph_edges: txns.some(t => String(t.type).includes("transfer")) ? 1 : 0
-            },
-            linked_list: txns.slice(0, 15),
-            stack: txns.slice(0, 10).map((t, i) => ({ id: t.id || i + 1, action: String(t.type || "TXN").toUpperCase() })),
-            queue: [{ kind: "notif", id: 1 }],
-            graph: {
-              nodes: [
-                { uid, acct: currentUser?.acct || "MYBK001", name: currentUser?.name || "You" },
-                { uid: uid + 1, acct: "MYBK002", name: "Beneficiary" }
-              ],
-              edges: txns.some(t => String(t.type).includes("transfer")) ? [{ from: uid, to: uid + 1, amount: 500, count: 1 }] : [],
-              bfs: [uid, uid + 1],
-              dfs: [uid, uid + 1]
-            }
-          };
+          const fallback = buildFromTxns();
           lastDSData = fallback;
           renderDSOverview(fallback);
         }
       } catch (e) {
-        document.getElementById("dsTraversalOut").textContent = "Error loading DS & Graph: " + e.message;
+        const fallback = buildFromTxns();
+        lastDSData = fallback;
+        renderDSOverview(fallback);
       }
     }
 
