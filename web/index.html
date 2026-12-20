@@ -635,12 +635,19 @@
           if (users.some(u => u.email.toLowerCase() === email.toLowerCase())) {
             throw new Error("Account already exists. Please Sign In.");
           }
-          users.push({
+          const newAccNo = "5010" + String(Math.floor(10000000 + Math.random() * 90000000));
+          const newUser = {
             id: Date.now(), name: name || email.split("@")[0], email, password, pin: pin || "1234",
-            account_no: "5010" + String(Math.floor(10000000 + Math.random() * 90000000)),
-            balance: 10000, daily_limit: 50000, role: "user", frozen: false
-          });
+            account_no: newAccNo, balance: 10000, daily_limit: 50000, role: "user", frozen: false
+          };
+          users.push(newUser);
           localStorage.setItem("bank_local_users", JSON.stringify(users));
+          try {
+            await sb.from("accounts").upsert({
+              account_no: newAccNo, name: newUser.name, email: newUser.email,
+              balance: 10000, daily_limit: 50000, frozen: false
+            });
+          } catch (_) {}
           document.getElementById("loginEmail").value = email;
           document.getElementById("loginPass").value = password;
           document.getElementById("loginPin").value = pin || "1234";
