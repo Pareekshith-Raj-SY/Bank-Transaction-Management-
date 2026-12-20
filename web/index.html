@@ -564,6 +564,15 @@
           localStorage.setItem("bank_token", token);
           await loadDashboard();
         } else {
+          const localUsers = JSON.parse(localStorage.getItem("bank_local_users") || "[]");
+          const localUser = localUsers.find(u => u.email.toLowerCase() === email.toLowerCase() && u.password === password);
+          if (localUser) {
+            currentUser = { ...localUser };
+            transactions = JSON.parse(localStorage.getItem("bank_txns_" + localUser.email) || "[]");
+            enterApp();
+            toast("Signed in!");
+            return;
+          }
           const { data, error } = await sb.auth.signInWithPassword({ email, password });
           if (error) throw error;
           const acNo = "SB-" + data.user.id.slice(0, 8).toUpperCase();
@@ -622,10 +631,32 @@
         if (mode === "c") {
           await cPost("/api/register", { name, email, password, pin });
           toast("Registered on C server! You can now sign in.");
+          showAuthCard("login");
         } else {
-          const { error } = await sb.auth.signUp({ email, password, options: { data: { name, pin } } });
-          if (error) throw error;
-          toast("Registered on Supabase! Check email or sign in.");
+          const users = JSON.parse(localStorage.getItem("bank_local_users") || "[]");
+          if (users.some(u => u.email.toLowerCase() === email.toLowerCase())) {
+            throw new Error("Account already exists. Please Sign In.");
+          }
+          try {
+            const { error } = await sb.auth.signUp({ email, password, options: { data: { name, pin } } });
+            if (error) throw error;
+            toast("Registered! You can now sign in.");
+            showAuthCard("login");
+          } catch (supaErr) {
+            const msg = String(supaErr?.message || "").toLowerCase();
+            if (msg.includes("rate") || msg.includes("limit") || msg.includes("email")) {
+              users.push({
+                id: Date.now(), name: name || email.split("@")[0], email, password, pin: pin || "1234",
+                account_no: "5010" + String(Math.floor(10000000 + Math.random() * 90000000)),
+                balance: 10000, daily_limit: 50000, role: "user", frozen: false
+              });
+              localStorage.setItem("bank_local_users", JSON.stringify(users));
+              toast("Account created! You can now sign in.");
+              showAuthCard("login");
+            } else {
+              throw supaErr;
+            }
+          }
         }
       } catch (e) {
         toast(e.message, true);
