@@ -77,6 +77,8 @@
       border: 1px solid var(--border); color: var(--muted); cursor: pointer; font-weight: 500;
     }
     .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    @keyframes dsDashFlow { to { stroke-dashoffset: -28; } }
+    .ds-arrow { stroke-dasharray: 8 6; animation: dsDashFlow 0.9s linear infinite; }
     .stat-value { font-size: 1.8rem; font-weight: 700; margin: 6px 0; }
     .muted { color: var(--muted); font-size: 0.85rem; }
     .badge {
@@ -1103,7 +1105,7 @@
         for (let i = 0; i < n - 1; i++) {
           const y1 = startY + i * vSpace, y2 = startY + (i + 1) * vSpace;
           const active = activeIdx === i;
-          html += `<line x1="${cx}" y1="${y1}" x2="${cx}" y2="${y2}" stroke="${active ? "#f59e0b" : "#38bdf8"}" stroke-width="${active ? 2.5 : 1.8}" marker-end="url(#arrow)" opacity="0.85"/>`;
+          html += `<line class="ds-arrow" x1="${cx}" y1="${y1}" x2="${cx}" y2="${y2}" stroke="${active ? "#f59e0b" : "#38bdf8"}" stroke-width="${active ? 2.8 : 2}" marker-end="url(#arrow)" opacity="0.9"/>`;
         }
         items.forEach((it, i) => {
           const y = startY + i * vSpace;
@@ -1136,7 +1138,7 @@
         const x1 = startX + i * spacing, x2 = startX + (i + 1) * spacing;
         const active = activeIdx === i;
         const bidir = ds === "queue" ? ' marker-start="url(#arrowStart)"' : "";
-        html += `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${active ? "#f59e0b" : "#38bdf8"}" stroke-width="${active ? 2.5 : 1.8}" marker-end="url(#arrow)"${bidir} opacity="0.85"/>`;
+        html += `<line class="ds-arrow" x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${active ? "#f59e0b" : "#38bdf8"}" stroke-width="${active ? 2.8 : 2}" marker-end="url(#arrow)"${bidir} opacity="0.9"/>`;
       }
 
       items.forEach((it, i) => {
