@@ -1030,22 +1030,26 @@
 
     function getDSItems(ds) {
       const d = lastDSData || {};
+      const shortTag = (id, i) => {
+        const s = String(id ?? (i + 1));
+        return s.length > 4 ? `#${i + 1}` : `#${s}`;
+      };
       if (ds === "ll") {
-        return (d.linked_list || []).slice(0, 6).map(t => ({
-          tag: `#${t.id}`,
+        return (d.linked_list || []).slice(0, 6).map((t, i) => ({
+          tag: shortTag(t.id, i),
           label: t.type || "txn",
           sub: `₹${Number(t.amount || 0).toFixed(0)}`
         }));
       }
       if (ds === "stack") {
-        return (d.stack || []).slice(0, 6).map(s => ({
-          tag: `#${s.id}`,
+        return (d.stack || []).slice(0, 6).map((s, i) => ({
+          tag: shortTag(s.id, i),
           label: s.action || "AUDIT",
           sub: "LIFO"
         }));
       }
-      return (d.queue || []).slice(0, 6).map(q => ({
-        tag: `#${q.id}`,
+      return (d.queue || []).slice(0, 6).map((q, i) => ({
+        tag: shortTag(q.id, i),
         label: q.kind || "sched",
         sub: q.amount ? `₹${Number(q.amount).toFixed(0)}` : "FIFO"
       }));
