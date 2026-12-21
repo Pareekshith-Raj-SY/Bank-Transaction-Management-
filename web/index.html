@@ -287,9 +287,9 @@
         <option value="hi">हिन्दी (Hindi)</option>
         <option value="kn">ಕನ್ನಡ (Kannada)</option>
       </select>
-      <span class="muted">Backend:</span>
-      <button id="modeC" class="pill active" onclick="setMode('c')">C Server (localhost:8080)</button>
-      <button id="modeSupa" class="pill" onclick="setMode('supabase')">Supabase Cloud</button>
+      <span class="muted hidden" style="display:none !important;">Backend:</span>
+      <button id="modeC" class="pill active hidden" style="display:none !important;" onclick="setMode('c')">C Server (localhost:8080)</button>
+      <button id="modeSupa" class="pill hidden" style="display:none !important;" onclick="setMode('supabase')">Supabase Cloud</button>
       <button id="logoutBtn" class="btn-outline btn-sm hidden" onclick="logout()">Logout</button>
     </div>
   </header>
@@ -819,18 +819,33 @@
             throw new Error("Account already exists. Please Sign In.");
           }
           const newAccNo = "5010" + String(Math.floor(10000000 + Math.random() * 90000000));
+          const displayName = name || email.split("@")[0];
+          const userPin = pin || "1234";
+
+          const { error: signUpErr } = await sb.auth.signUp({
+            email,
+            password,
+            options: { data: { name: displayName, account_no: newAccNo, pin: userPin } }
+          });
+          if (signUpErr && !/already registered/i.test(signUpErr.message)) {
+            throw signUpErr;
+          }
+
+          const { error: accErr } = await sb.from("accounts").upsert({
+            account_no: newAccNo, name: displayName, email,
+            balance: 10000, daily_limit: 50000, frozen: false
+          });
+          if (accErr) {
+            console.error("Supabase accounts upsert error:", accErr);
+            throw new Error("Account auth created, but failed to save to database: " + accErr.message);
+          }
+
           const newUser = {
-            id: Date.now(), name: name || email.split("@")[0], email, password, pin: pin || "1234",
+            id: Date.now(), name: displayName, email, password, pin: userPin,
             account_no: newAccNo, balance: 10000, daily_limit: 50000, role: "user", frozen: false
           };
           users.push(newUser);
           localStorage.setItem("bank_local_users", JSON.stringify(users));
-          try {
-            await sb.from("accounts").upsert({
-              account_no: newAccNo, name: newUser.name, email: newUser.email,
-              balance: 10000, daily_limit: 50000, frozen: false
-            });
-          } catch (_) {}
           document.getElementById("loginEmail").value = email;
           document.getElementById("loginPass").value = password;
           document.getElementById("loginPin").value = pin || "1234";
@@ -1210,18 +1225,57 @@
       document.getElementById("dsGraphStats").textContent = `Nodes: ${g.nodes.length} | Edges: ${g.edges.length}`;
 
       document.getElementById("dsLLView").innerHTML = (d.linked_list && d.linked_list.length)
-        ? d.linked_list.map(t => `<div style="padding:6px; border-bottom:1px solid var(--border);"><b>#${t.id}</b> ${t.type} &mdash; &#8377;${Number(t.amount).toFixed(2)} <span class="muted">(Bal: &#8377;${Number(t.balance_after ?? 0).toFixed(2)})</span></div>`).join("") + `<div class="muted" style="padding:6px;">&rarr; NULL</div>`
+        ? d.linked_list.map(t => `<div style="padding:6px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:8px;"><span><b>#${t.id}</b> ${t.type} &mdash; &#8377;${Number(t.amount).toFixed(2)} <span class="muted">(Bal: &#8377;${Number(t.balance_after ?? 0).toFixed(2)})</span></span><button class="btn-danger btn-sm" style="padding:2px 8px; font-size:0.75rem;" onclick="deleteDSNode('ll', ${t.id})">Delete</button></div>`).join("") + `<div class="muted" style="padding:6px;">&rarr; NULL</div>`
         : `<div class="muted">No transactions in Linked List.</div>`;
 
       document.getElementById("dsStackView").innerHTML = (d.stack && d.stack.length)
-        ? `<div class="muted" style="padding:4px 6px;">TOP &darr;</div>` + d.stack.map(s => `<div style="padding:6px; border-bottom:1px solid var(--border);"><b>#${s.id}</b> ${s.action}</div>`).join("")
+        ? `<div style="padding:4px 6px; display:flex; justify-content:space-between; align-items:center;"><span class="muted">TOP &darr;</span><button class="btn-danger btn-sm" style="padding:2px 8px; font-size:0.75rem;" onclick="deleteDSNode('stack', ${d.stack[0].id})">POP Top</button></div>` + d.stack.map((s, idx) => `<div style="padding:6px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:8px;"><span><b>#${s.id}</b> ${s.action}</span><button class="btn-danger btn-sm" style="padding:2px 8px; font-size:0.75rem;" onclick="deleteDSNode('stack', ${s.id})">${idx === 0 ? "Pop" : "Delete"}</button></div>`).join("")
         : `<div class="muted">Stack is empty.</div>`;
 
       document.getElementById("dsQueueView").innerHTML = (d.queue && d.queue.length)
-        ? `<div class="muted" style="padding:4px 6px;">FRONT &rarr;</div>` + d.queue.map(q => `<div style="padding:6px; border-bottom:1px solid var(--border);"><b>[${q.kind}]</b> #${q.id} ${q.to ? "to " + q.to + " (&#8377;" + Number(q.amount).toFixed(2) + ")" : ""}</div>`).join("") + `<div class="muted" style="padding:4px 6px;">&larr; REAR</div>`
+        ? `<div style="padding:4px 6px; display:flex; justify-content:space-between; align-items:center;"><span class="muted">FRONT &rarr;</span><button class="btn-danger btn-sm" style="padding:2px 8px; font-size:0.75rem;" onclick="deleteDSNode('queue', ${d.queue[0].id})">DEQUEUE Front</button></div>` + d.queue.map((q, idx) => `<div style="padding:6px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:8px;"><span><b>[${q.kind}]</b> #${q.id} ${q.to ? "to " + q.to + " (&#8377;" + Number(q.amount).toFixed(2) + ")" : ""}</span><button class="btn-danger btn-sm" style="padding:2px 8px; font-size:0.75rem;" onclick="deleteDSNode('queue', ${q.id})">${idx === 0 ? "Dequeue" : "Delete"}</button></div>`).join("") + `<div class="muted" style="padding:4px 6px;">&larr; REAR</div>`
         : `<div class="muted">Queue is empty.</div>`;
 
       selectDS(currentDS);
+    }
+
+    async function deleteDSNode(ds, id) {
+      if (mode === "c") {
+        try {
+          await cPost("/api/ds_delete", { ds, id });
+          await loadDSOverview();
+          return;
+        } catch (e) {
+          alert(e.message || "Failed to delete node");
+          return;
+        }
+      }
+      if (!lastDSData) return;
+      if (ds === "ll") {
+        lastDSData.linked_list = (lastDSData.linked_list || []).filter(t => Number(t.id) !== Number(id));
+        if (lastDSData.counts) {
+          lastDSData.counts.linked_list_txns = lastDSData.linked_list.length;
+          lastDSData.counts.user_txns = lastDSData.linked_list.length;
+        }
+      } else if (ds === "stack") {
+        lastDSData.stack = (lastDSData.stack || []).filter(s => Number(s.id) !== Number(id));
+        if (lastDSData.counts) {
+          lastDSData.counts.stack_audit = lastDSData.stack.length;
+        }
+      } else if (ds === "queue") {
+        const idx = (lastDSData.queue || []).findIndex(q => Number(q.id) === Number(id));
+        if (idx !== -1) {
+          const removed = lastDSData.queue.splice(idx, 1)[0];
+          if (lastDSData.counts) {
+            if (removed && removed.kind === "transfer") {
+              lastDSData.counts.queue_sched = Math.max(0, (lastDSData.counts.queue_sched ?? 0) - 1);
+            } else {
+              lastDSData.counts.queue_notifs = Math.max(0, (lastDSData.counts.queue_notifs ?? 0) - 1);
+            }
+          }
+        }
+      }
+      renderDSOverview(lastDSData);
     }
 
     let currentDS = "ll";
