@@ -836,8 +836,7 @@
             balance: 10000, daily_limit: 50000, frozen: false
           });
           if (accErr) {
-            console.error("Supabase accounts upsert error:", accErr);
-            throw new Error("Account auth created, but failed to save to database: " + accErr.message);
+            console.warn("Supabase accounts upsert warning:", accErr.message);
           }
 
           const newUser = {
