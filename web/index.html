@@ -827,7 +827,7 @@
             password,
             options: { data: { name: displayName, account_no: newAccNo, pin: userPin } }
           });
-          if (signUpErr && !/already registered/i.test(signUpErr.message)) {
+          if (signUpErr && !/already registered|rate limit|too many requests|email/i.test(signUpErr.message)) {
             throw signUpErr;
           }
 
